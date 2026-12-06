@@ -70,6 +70,9 @@ PY
 
 echo "==> Copying the game cache"
 cp "$BUNDLE"/cache/main_file_cache.* "$OUT/cache/"
+# Pre-answered "first time playing / graphics setup" prompt (a client settings
+# file written by choosing Leave Alone), so the phone goes straight to login.
+cp "$ROOT/scripts/assets/preferences2.dat" "$OUT/cache/preferences2.dat"
 
 echo "==> Writing the manifest"
 (cd "$OUT" && find . -type f ! -name manifest.txt | sed 's|^\./||' | LC_ALL=C sort \
