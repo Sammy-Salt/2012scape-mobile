@@ -44,7 +44,8 @@ public final class MatchException extends RuntimeException {
     }
 }
 JAVA
-javac -source 8 -target 8 -nowarn -d "$WORK/compat/out" "$WORK/compat/src/rs/compat/MatchException.java"
+cp "$ROOT/scripts/compat/rs/compat/SPMain.java" "$WORK/compat/src/rs/compat/"
+javac -source 8 -target 8 -nowarn -d "$WORK/compat/out" "$WORK/compat/src/rs/compat/"*.java
 
 echo "==> Lowering the jars to Java 17"
 rm -rf "$OUT"
@@ -55,7 +56,9 @@ mkdir -p "$OUT/cache"
 python3 "$ROOT/scripts/downgrade_jar.py" "$BUNDLE/client.jar" "$OUT/client.jar" \
     --swap darkan.android=darkan.safemode
 python3 "$ROOT/scripts/downgrade_jar.py" "$BUNDLE/world/world-server.jar" "$OUT/world-server.jar" \
-    --add "$WORK/compat/out/rs/compat/MatchException.class=rs/compat/MatchException.class"
+    --add "$WORK/compat/out/rs/compat/MatchException.class=rs/compat/MatchException.class" \
+    --add "$WORK/compat/out/rs/compat/SPMain.class=rs/compat/SPMain.class" \
+    --add "$WORK/compat/out/rs/compat/SPMain\$ButtonFixQueue.class=rs/compat/SPMain\$ButtonFixQueue.class"
 
 echo "==> Packing the server's data and plugins"
 (cd "$BUNDLE/world" && python3 - "$OUT/world-files.zip" <<'PY'

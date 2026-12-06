@@ -155,6 +155,6 @@ final class SinglePlayerSetup {
         args.add("-Ddarkan.xpRate=1");
         args.add("-cp");
         args.add(serverJar() + ":" + clientJar());
-        args.add("com.rs.SinglePlayerLauncher");
+        args.add("rs.compat.SPMain"); // fixes mouse buttons, then starts com.rs.SinglePlayerLauncher
     }
 }
