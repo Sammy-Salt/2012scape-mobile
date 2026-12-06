@@ -68,8 +68,13 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_java_gui_launcher);
         mSinglePlayer = getIntent().getBooleanExtra(EXTRA_SINGLE_PLAYER, false);
+        // The 2009 client is 765x503; the 2012 client's window is 774x588 plus
+        // its title bar, so it needs a bigger virtual screen or it is cut off.
+        // Must be set before the views are created and before Java starts.
+        AWTCanvasView.AWT_CANVAS_WIDTH = mSinglePlayer ? 800 : 765;
+        AWTCanvasView.AWT_CANVAS_HEIGHT = mSinglePlayer ? 640 : 503;
+        setContentView(R.layout.activity_java_gui_launcher);
 
         try {
             File latestLogFile = new File(Tools.DIR_GAME_HOME, "latestlog.txt");
