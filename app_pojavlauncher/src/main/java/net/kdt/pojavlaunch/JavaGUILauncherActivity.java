@@ -44,6 +44,8 @@ import java.util.List;
 public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouchListener {
 
     private static final String DARKAN_RUNTIME_NAME = "Internal-17";
+    static final String EXTRA_SINGLE_PLAYER = "singleplayer";
+    private boolean mSinglePlayer;
 
     private AWTCanvasView mTextureView;
     private LoggerView mLoggerView;
@@ -67,6 +69,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_java_gui_launcher);
+        mSinglePlayer = getIntent().getBooleanExtra(EXTRA_SINGLE_PLAYER, false);
 
         try {
             File latestLogFile = new File(Tools.DIR_GAME_HOME, "latestlog.txt");
@@ -394,11 +397,17 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
             Tools.getCacioJavaArgs(javaArgList, false);
             Logger.appendToLog("Info: Selected Java runtime: " + runtime.name
                     + " (Java " + runtime.javaVersion + ")");
-            javaArgList.add("-DconfigFile="+Tools.DIR_DATA + "/config.json");
-            javaArgList.add("-DpluginDir="+ Tools.DIR_DATA + "/plugins/");
-            javaArgList.add("-DclientHomeOverride="+gamedir);
-            javaArgList.add("-jar");
-            javaArgList.add(Tools.DIR_DATA+"/rt4.jar");
+            if (mSinglePlayer) {
+                SinglePlayerSetup.ensureUnpacked(this, Logger::appendToLog);
+                gamedir = SinglePlayerSetup.worldDir(); // the server reads data/ and plugins/ from here
+                SinglePlayerSetup.addLaunchArgs(javaArgList);
+            } else {
+                javaArgList.add("-DconfigFile="+Tools.DIR_DATA + "/config.json");
+                javaArgList.add("-DpluginDir="+ Tools.DIR_DATA + "/plugins/");
+                javaArgList.add("-DclientHomeOverride="+gamedir);
+                javaArgList.add("-jar");
+                javaArgList.add(Tools.DIR_DATA+"/rt4.jar");
+            }
 
             Logger.appendToLog("Info: Java arguments: " + Arrays.toString(javaArgList.toArray(new String[0])));
 

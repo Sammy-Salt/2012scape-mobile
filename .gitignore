@@ -8,3 +8,4 @@ local.properties
 .DS_Store
 app_pojavlauncher/.cxx/
 .vs/
+app_pojavlauncher/src/main/assets/singlerp/

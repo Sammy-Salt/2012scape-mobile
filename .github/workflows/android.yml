@@ -5,6 +5,14 @@ on:
     branches-ignore:
       - 'l10n_v3_openjdk2'
   workflow_dispatch:
+    inputs:
+      singleplayer:
+        description: "Bundle Single RS 2012 (offline world + bots, ~1 GB) and publish a signed APK to Releases"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -21,6 +29,13 @@ jobs:
 
       # JRE 8: taken from the official 2009Scape-mobile release APK (hd-2.4).
       # The old CI artifacts (PojavLauncherTeam/android-openjdk-build-multiarch) have expired.
+      # The runner has ~14 GB free; the Single Player cache plus Gradle's copies need more.
+      - name: Free disk space
+        if: inputs.singleplayer
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk/ndk/*-rc* /opt/hostedtoolcache/CodeQL
+          df -h /
+
       - name: Get JRE 8 (from 2009Scape release APK)
         run: |
           set -e
@@ -40,6 +55,12 @@ jobs:
           wget -q -O $D/jre17-arm64-20210825-release.tar.xz https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/jre17-ec28559/jre17-arm64-20210825-release.tar.xz
           echo "c64583ac2e0ec8857e43456fa9adcf482c6a8e454a7133173bf15692d2478b8d  $D/jre17-arm64-20210825-release.tar.xz" | sha256sum -c -
           ls -la $D
+
+      # Single Player: take the desktop release of Single RS 2012, convert its
+      # jars to run on the phone's Java 17 and stage them as app assets.
+      - name: Prepare Single Player assets
+        if: inputs.singleplayer
+        run: ./scripts/prepare-singleplayer-assets.sh
 
       - uses: gradle/gradle-build-action@v2
         with:
@@ -62,6 +83,11 @@ jobs:
           gradle :app_pojavlauncher:assembleDebug
           mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/app-debug.apk
 
+      - name: Verify the APK signature
+        run: |
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --verbose out/app-debug.apk
+
       - name: Inspect APK
         run: |
           ls -la out/app-debug.apk
@@ -69,7 +95,19 @@ jobs:
           "$AAPT" dump badging out/app-debug.apk | grep -E "^package:|^application-label:|^launchable-activity" || true
           unzip -l out/app-debug.apk | grep -E "assets/components/(jre|jre-new)/" || true
 
+      - name: Publish APK to Releases
+        if: inputs.singleplayer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp out/app-debug.apk 2012scape-singleplayer.apk
+          gh release create "singleplayer-${{ github.run_number }}" 2012scape-singleplayer.apk \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "2012scape + Single Player #${{ github.run_number }}" \
+            --notes "Installable APK with the Single RS 2012 offline world and bots bundled. Needs about 4 GB free for install and first launch."
+
       - name: Upload APK
+        if: ${{ !inputs.singleplayer }}
         uses: actions/upload-artifact@v4
         with:
           name: app-debug

@@ -17,6 +17,7 @@ public class ScapeLauncher extends BaseActivity {
     private TextView settings;
     private Button playHD;
     private Button playSD;
+    private Button playSingle;
     private static final int FILE_SELECT_CODE_JSON = 0;
     private static final int FILE_SELECT_CODE_ZIP = 1;
     private ProgressServiceKeeper mProgressServiceKeeper;
@@ -29,6 +30,7 @@ public class ScapeLauncher extends BaseActivity {
         settings = findViewById(R.id.settings);
         playHD = findViewById(R.id.playHD);
         playSD = findViewById(R.id.playSD);
+        playSingle = findViewById(R.id.playSingle);
         mProgressLayout = findViewById(R.id.progress_layout);
 
         ProgressKeeper.addTaskCountListener((mProgressServiceKeeper = new ProgressServiceKeeper(this)));
@@ -46,6 +48,16 @@ public class ScapeLauncher extends BaseActivity {
         playSD.setOnClickListener(view -> {
             if(!runtimeReady()) return;
             Intent intent = new Intent(ScapeLauncher.this, JavaGUILauncherActivity.class);
+            startActivity(intent);
+        });
+        playSingle.setOnClickListener(view -> {
+            if(!runtimeReady()) return;
+            if(!SinglePlayerSetup.bundled(this)) {
+                Toast.makeText(this, "This build does not include Single Player.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            Intent intent = new Intent(ScapeLauncher.this, JavaGUILauncherActivity.class);
+            intent.putExtra(JavaGUILauncherActivity.EXTRA_SINGLE_PLAYER, true);
             startActivity(intent);
         });
         settings.setOnClickListener(view -> showBottomDialog());
