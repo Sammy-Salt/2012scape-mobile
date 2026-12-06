@@ -55,9 +55,16 @@ public class ScapeLauncher extends BaseActivity {
             startActivity(intent);
         });
 
-        // Single-player / offline mode is a later milestone.
-        playOffline.setOnClickListener(view ->
-                Toast.makeText(this, "Offline single-player is coming in a later version.", Toast.LENGTH_SHORT).show());
+        playOffline.setOnClickListener(view -> {
+            if(!runtimeReady()) return;
+            if(!SinglePlayerSetup.bundled(this)) {
+                Toast.makeText(this, "This build does not include the offline game.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            Intent intent = new Intent(ScapeLauncher.this, JavaGUILauncherActivity.class);
+            intent.putExtra(JavaGUILauncherActivity.EXTRA_SINGLE_PLAYER, true);
+            startActivity(intent);
+        });
         settings.setOnClickListener(view -> showBottomDialog());
         findViewById(R.id.savedLogin).setOnClickListener(view -> showSavedLoginDialog());
 

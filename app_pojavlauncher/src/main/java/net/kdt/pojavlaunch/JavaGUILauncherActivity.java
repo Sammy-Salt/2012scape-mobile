@@ -45,6 +45,8 @@ import java.util.List;
 public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouchListener {
 
     private static final String DARKAN_RUNTIME_NAME = "Internal-17";
+    static final String EXTRA_SINGLE_PLAYER = "singleplayer";
+    private boolean mSinglePlayer;
 
     private AWTCanvasView mTextureView;
     private LoggerView mLoggerView;
@@ -67,7 +69,14 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        mSinglePlayer = getIntent().getBooleanExtra(EXTRA_SINGLE_PLAYER, false);
         AWTCanvasView.configureForDisplay(getResources().getDisplayMetrics().widthPixels, getResources().getDisplayMetrics().heightPixels);
+        if (mSinglePlayer) {
+            // The offline game's window is 774x588 plus a title bar, taller than the
+            // phone-shaped screen above, so give it a fixed 800x640 virtual screen.
+            AWTCanvasView.AWT_CANVAS_WIDTH = 800;
+            AWTCanvasView.AWT_CANVAS_HEIGHT = 640;
+        }
         setContentView(R.layout.activity_java_gui_launcher);
 
         try {
@@ -436,6 +445,14 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
             Tools.getCacioJavaArgs(javaArgList, false);
             Logger.appendToLog("Info: Selected Java runtime: " + runtime.name
                     + " (Java " + runtime.javaVersion + ")");
+            if (mSinglePlayer) {
+                // Offline mode: the bundled world server (with bots) and its client in one JVM.
+                SinglePlayerSetup.ensureUnpacked(this, Logger::appendToLog);
+                SinglePlayerSetup.addLaunchArgs(javaArgList);
+                gamedir = SinglePlayerSetup.worldDir(); // the server reads data/ and plugins/ from here
+                Logger.appendToLog("Info: Java arguments: " + Arrays.toString(javaArgList.toArray(new String[0])));
+                return JREUtils.launchJavaVM(this, runtime, gamedir, javaArgList, LauncherPreferences.PREF_CUSTOM_JAVA_ARGS);
+            }
             File darkanHome = new File(Tools.DIR_GAME_HOME, ".darkanrs");
             if (!darkanHome.isDirectory() && !darkanHome.mkdirs()) {
                 throw new IllegalStateException("Cannot create " + darkanHome);

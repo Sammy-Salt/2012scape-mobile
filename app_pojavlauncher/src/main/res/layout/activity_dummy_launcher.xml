@@ -49,9 +49,9 @@
             android:layout_height="110dp"
             android:layout_marginStart="16dp"
             android:background="@drawable/menu_button"
-            android:text="Play Offline\n(coming soon)"
+            android:text="Play Offline\n(single player + bots)"
             android:textAllCaps="false"
-            android:textColor="#9a8d66"
+            android:textColor="#f5e6b8"
             android:textSize="20sp" />
     </LinearLayout>
 
