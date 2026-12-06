@@ -55,10 +55,12 @@ mkdir -p "$OUT/cache"
 # share it. Give the client its own name; the launcher sets darkan.safemode.
 python3 "$ROOT/scripts/downgrade_jar.py" "$BUNDLE/client.jar" "$OUT/client.jar" \
     --swap darkan.android=darkan.safemode
-python3 "$ROOT/scripts/downgrade_jar.py" "$BUNDLE/world/world-server.jar" "$OUT/world-server.jar" \
-    --add "$WORK/compat/out/rs/compat/MatchException.class=rs/compat/MatchException.class" \
-    --add "$WORK/compat/out/rs/compat/SPMain.class=rs/compat/SPMain.class" \
-    --add "$WORK/compat/out/rs/compat/SPMain\$ButtonFixQueue.class=rs/compat/SPMain\$ButtonFixQueue.class"
+# Everything compiled from scripts/compat goes into the server jar (MatchException, SPMain and its inner classes).
+ADDS=()
+for c in "$WORK"/compat/out/rs/compat/*.class; do
+    ADDS+=(--add "$c=rs/compat/$(basename "$c")")
+done
+python3 "$ROOT/scripts/downgrade_jar.py" "$BUNDLE/world/world-server.jar" "$OUT/world-server.jar" "${ADDS[@]}"
 
 echo "==> Packing the server's data and plugins"
 (cd "$BUNDLE/world" && python3 - "$OUT/world-files.zip" <<'PY'
