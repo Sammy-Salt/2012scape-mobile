@@ -44,7 +44,7 @@ public final class MatchException extends RuntimeException {
     }
 }
 JAVA
-javac --release 17 -d "$WORK/compat/out" "$WORK/compat/src/rs/compat/MatchException.java"
+javac -source 8 -target 8 -nowarn -d "$WORK/compat/out" "$WORK/compat/src/rs/compat/MatchException.java"
 
 echo "==> Lowering the jars to Java 17"
 rm -rf "$OUT"
