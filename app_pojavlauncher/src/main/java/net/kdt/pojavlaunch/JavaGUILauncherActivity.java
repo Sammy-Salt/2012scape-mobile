@@ -375,14 +375,18 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
 
     /** Left click, or one right click if the on-screen right-click button was armed. */
     private int touchLogCount = 0;
+    private int posLogCount = 0;
     private final android.os.Handler mClickHandler = new android.os.Handler(android.os.Looper.getMainLooper());
 
     /** Press, hold and release a mouse button. The Darkan client samples button state once per frame,
      *  so a press+release in the same millisecond is never seen as a click.
      *  Everything stays on the UI thread: the native input bridge must not be called from other Java threads. */
     private void tapMouse(final int downMask) {
+        // The offline game runs the server and a software-rendered client on the phone's CPU, so its frames
+        // are slow; hold the button much longer so the client is sure to see it.
+        final int hold = mSinglePlayer ? 450 : 130;
         mClickHandler.postDelayed(() -> AWTInputBridge.sendMousePress(downMask, true), 60);
-        mClickHandler.postDelayed(() -> AWTInputBridge.sendMousePress(downMask, false), 190);
+        mClickHandler.postDelayed(() -> AWTInputBridge.sendMousePress(downMask, false), 60 + hold);
     }
 
     private void clickMouse() {
@@ -407,10 +411,12 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
         x = androidx.core.math.MathUtils.clamp(x, mTextureView.getX(), mTextureView.getX() + mTextureView.getWidth());
         y = androidx.core.math.MathUtils.clamp(y, mTextureView.getY(), mTextureView.getY() + mTextureView.getHeight());
 
-        AWTInputBridge.sendMousePos(
-                (int) MathUtils.map(x, mTextureView.getX(), mTextureView.getX() + mTextureView.getWidth(), 0, AWTCanvasView.AWT_CANVAS_WIDTH),
-                (int) MathUtils.map(y, mTextureView.getY(), mTextureView.getY() + mTextureView.getHeight(), 0, AWTCanvasView.AWT_CANVAS_HEIGHT)
-                );
+        final int cx = (int) MathUtils.map(x, mTextureView.getX(), mTextureView.getX() + mTextureView.getWidth(), 0, AWTCanvasView.AWT_CANVAS_WIDTH);
+        final int cy = (int) MathUtils.map(y, mTextureView.getY(), mTextureView.getY() + mTextureView.getHeight(), 0, AWTCanvasView.AWT_CANVAS_HEIGHT);
+        if (mSinglePlayer && posLogCount++ < 40)
+            Logger.appendToLog("[Touch] game pos " + cx + "," + cy + " (view " + mTextureView.getWidth() + "x" + mTextureView.getHeight()
+                    + " at " + mTextureView.getX() + "," + mTextureView.getY() + ", screen " + AWTCanvasView.AWT_CANVAS_WIDTH + "x" + AWTCanvasView.AWT_CANVAS_HEIGHT + ")");
+        AWTInputBridge.sendMousePos(cx, cy);
     }
 
     public void openLogOutput(View v) {
