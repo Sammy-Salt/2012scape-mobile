@@ -35,6 +35,7 @@ public final class SPMain {
                                     + " insets=" + f.getInsets() + " visible=" + f.isVisible()
                                     + " screen=" + Toolkit.getDefaultToolkit().getScreenSize());
                         }
+                        dumpClientThreads();
                     } catch (Throwable t) {
                         return;
                     }
@@ -46,6 +47,25 @@ public final class SPMain {
         Class<?> game = Class.forName("com.rs.SinglePlayerLauncher");
         Method main = game.getMethod("main", String[].class);
         main.invoke(null, (Object) args);
+    }
+
+    /** Prints where the client's own threads are (to tell a busy loop from a stuck one). */
+    static void dumpClientThreads() {
+        for (java.util.Map.Entry<Thread, StackTraceElement[]> en : Thread.getAllStackTraces().entrySet()) {
+            StackTraceElement[] st = en.getValue();
+            boolean client = false;
+            for (StackTraceElement el : st) {
+                String c = el.getClassName();
+                if (c.startsWith("com.rs.jagex.") || c.equals("com.rs.Loader") || c.startsWith("com.rs.client")) {
+                    client = true;
+                    break;
+                }
+            }
+            if (!client) continue;
+            StringBuilder sb = new StringBuilder("[SPMain] thread " + en.getKey().getName() + " " + en.getKey().getState());
+            for (int i = 0; i < Math.min(6, st.length); i++) sb.append("\n      ").append(st[i]);
+            System.out.println(sb);
+        }
     }
 
     private static final class ButtonFixQueue extends EventQueue {
