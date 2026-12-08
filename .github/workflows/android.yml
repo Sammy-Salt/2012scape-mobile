@@ -113,3 +113,5 @@ jobs:
         with:
           name: app-debug
           path: out/app-debug.apk
+
+# Rebuild after Java activity compile fixes.
