@@ -79,9 +79,19 @@ public final class SPMain {
                 MouseEvent e = (MouseEvent) event;
                 int id = e.getID();
                 if (id != MouseEvent.MOUSE_MOVED && id != MouseEvent.MOUSE_DRAGGED && allLogged++ < 80) {
+                    java.awt.Component source = (java.awt.Component) e.getSource();
+                    String componentScreen;
+                    try {
+                        java.awt.Point p = source.getLocationOnScreen();
+                        componentScreen = p.x + "," + p.y;
+                    } catch (Throwable ignored) {
+                        componentScreen = "unavailable";
+                    }
                     System.out.println("[SPMain] mouse id=" + id + " button=" + e.getButton() + " mods=" + e.getModifiers()
-                            + "/" + e.getModifiersEx() + " at " + e.getX() + "," + e.getY() + " screen " + e.getXOnScreen()
-                            + "," + e.getYOnScreen() + " on " + e.getSource().getClass().getName());
+                            + "/" + e.getModifiersEx() + " local=" + e.getX() + "," + e.getY()
+                            + " screen=" + e.getXOnScreen() + "," + e.getYOnScreen()
+                            + " componentScreen=" + componentScreen + " bounds=" + source.getBounds()
+                            + " on " + source.getClass().getName());
                 }
                 if (e.getButton() == MouseEvent.NOBUTTON
                         && (id == MouseEvent.MOUSE_PRESSED || id == MouseEvent.MOUSE_RELEASED
