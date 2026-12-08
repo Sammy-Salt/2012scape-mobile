@@ -168,7 +168,9 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
             float x = event.getX();
             float y = event.getY();
             if (mGestureDetector.onTouchEvent(event)) {
-                sendScaledMousePosition(x + mTextureView.getX(), y);
+                // Use raw screen coordinates and the view's actual screen origin. This avoids
+                // mixing TextureView-local touch coordinates with parent-relative view offsets.
+                sendTouchMousePosition(event, true);
                 AWTInputBridge.sendMousePress(AWTInputEvent.BUTTON1_DOWN_MASK);
                 if(rcState) {
                     clearRC();
@@ -182,7 +184,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
                 case MotionEvent.ACTION_POINTER_UP: // 6
                     break;
                 case MotionEvent.ACTION_MOVE: // 2
-                    sendScaledMousePosition(x + mTextureView.getX(), y);
+                    sendTouchMousePosition(event, false);
                     try {
                         panCamera(prevX-x, prevY-y);
                     } catch (InterruptedException e) {
@@ -369,6 +371,31 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
         rcState = true;
         findViewById(R.id.mb2).setBackground(getResources().getDrawable(R.drawable.control_button_pressed));
         AWTInputBridge.sendKey((char) AWTInputEvent.VK_F11, AWTInputEvent.VK_F11);
+    }
+
+    /**
+     * Convert Android's absolute touch coordinates into the fixed AWT virtual screen.
+     * Raw coordinates and getLocationOnScreen() share the same coordinate space, unlike
+     * MotionEvent.getX()/getY() and View.getX()/getY(), which are local/parent-relative.
+     */
+    private void sendTouchMousePosition(MotionEvent event, boolean logTap) {
+        int[] viewLocation = new int[2];
+        mTextureView.getLocationOnScreen(viewLocation);
+        float localX = event.getRawX() - viewLocation[0];
+        float localY = event.getRawY() - viewLocation[1];
+        localX = androidx.core.math.MathUtils.clamp(localX, 0f, mTextureView.getWidth());
+        localY = androidx.core.math.MathUtils.clamp(localY, 0f, mTextureView.getHeight());
+
+        final int cx = Math.round(localX * AWTCanvasView.AWT_CANVAS_WIDTH / (float) mTextureView.getWidth());
+        final int cy = Math.round(localY * AWTCanvasView.AWT_CANVAS_HEIGHT / (float) mTextureView.getHeight());
+        if (mSinglePlayer && logTap) {
+            Logger.appendToLog("[TouchTap] raw=" + event.getRawX() + "," + event.getRawY()
+                    + " viewScreen=" + viewLocation[0] + "," + viewLocation[1]
+                    + " viewSize=" + mTextureView.getWidth() + "x" + mTextureView.getHeight()
+                    + " local=" + localX + "," + localY + " game=" + cx + "," + cy
+                    + " virtual=" + AWTCanvasView.AWT_CANVAS_WIDTH + "x" + AWTCanvasView.AWT_CANVAS_HEIGHT);
+        }
+        AWTInputBridge.sendMousePos(cx, cy);
     }
 
     @SuppressWarnings("SuspiciousNameCombination")
