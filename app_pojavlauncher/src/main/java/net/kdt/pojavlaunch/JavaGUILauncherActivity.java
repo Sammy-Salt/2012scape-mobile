@@ -47,6 +47,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
     private static final String DARKAN_RUNTIME_NAME = "Internal-17";
     static final String EXTRA_SINGLE_PLAYER = "singleplayer";
     private boolean mSinglePlayer;
+    private int posLogCount = 0;
 
     private AWTCanvasView mTextureView;
     private LoggerView mLoggerView;
@@ -271,7 +272,6 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
         }
     }
 
-    @Override
     @Override
     public void onResume() {
         super.onResume();
