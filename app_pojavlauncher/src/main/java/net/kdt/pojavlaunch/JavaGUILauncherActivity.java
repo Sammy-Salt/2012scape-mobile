@@ -133,7 +133,10 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
 
                 if (mGestureDetector.onTouchEvent(event)) {
                     sendScaledMousePosition(mouseX,mouseY);
-                    clickMouse();
+                    AWTInputBridge.sendMousePress(AWTInputEvent.BUTTON1_DOWN_MASK);
+                    if(rcState) {
+                        clearRC();
+                    }
                 } else {
                     if (action == MotionEvent.ACTION_MOVE) { // 2
                         mouseX = Math.max(0, Math.min(currentDisplayMetrics.widthPixels, mouseX + (x - prevX) * mouseSpeed));
@@ -144,8 +147,10 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
                     // Check if there are two fingers on the screen
                     if (action == MotionEvent.ACTION_POINTER_DOWN) {
                         if (event.getPointerCount() == 2) {
-                            // Right-click when a second finger touches the screen
-                            tapMouse(AWTInputEvent.BUTTON3_DOWN_MASK);
+                            // Right-click event when a second finger touches the screen
+                            // Simulating right-click by sending GLFW_MOUSE_BUTTON_RIGHT event
+                            AWTInputBridge.sendKey((char)AWTInputEvent.VK_F11,AWTInputEvent.VK_F11);
+                            AWTInputBridge.sendMousePress(AWTInputEvent.BUTTON1_DOWN_MASK);
                         }
                     }
                 }
@@ -157,39 +162,31 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
         });
 
         mTextureView.setOnTouchListener((v, event) -> {
-            if (event.getActionMasked() != MotionEvent.ACTION_MOVE && touchLogCount++ < 60)
-                Logger.appendToLog("[Touch] texture action=" + event.getActionMasked() + " x=" + event.getX() + " y=" + event.getY());
             scaleGestureDetector.onTouchEvent(event);
             longPressDetector.onTouchEvent(event);
             float x = event.getX();
             float y = event.getY();
-            if (mGestureDetector.onTouchEvent(event) && !cameraMode) {
+            if (mGestureDetector.onTouchEvent(event)) {
                 sendScaledMousePosition(x + mTextureView.getX(), y);
-                clickMouse();
+                AWTInputBridge.sendMousePress(AWTInputEvent.BUTTON1_DOWN_MASK);
+                if(rcState) {
+                    clearRC();
+                }
                 return true;
             }
 
             switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    mDownX = x; mDownY = y;
-                    break;
                 case MotionEvent.ACTION_UP: // 1
                 case MotionEvent.ACTION_CANCEL: // 3
-                    endCameraDrag();
+                case MotionEvent.ACTION_POINTER_UP: // 6
                     break;
                 case MotionEvent.ACTION_MOVE: // 2
-                    if (event.getPointerCount() > 1) break;
-                    if (!mDraggingCamera) {
-                        float slop = cameraMode ? 2f : 24f;
-                        if (Math.abs(x - mDownX) > slop || Math.abs(y - mDownY) > slop) {
-                            // Drag = hold the middle mouse button and move: the client turns the camera
-                            // proportionally to the movement, like on a PC.
-                            sendScaledMousePosition(mDownX + mTextureView.getX(), mDownY);
-                            AWTInputBridge.sendMousePress(AWTInputEvent.BUTTON2_DOWN_MASK, true);
-                            mDraggingCamera = true;
-                        }
+                    sendScaledMousePosition(x + mTextureView.getX(), y);
+                    try {
+                        panCamera(prevX-x, prevY-y);
+                    } catch (InterruptedException e) {
+                        throw new RuntimeException(e);
                     }
-                    if (mDraggingCamera) sendScaledMousePosition(x + mTextureView.getX(), y);
                     break;
             }
 
@@ -201,10 +198,9 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
         longPressDetector = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override
             public void onLongPress(MotionEvent e) {
-                if (cameraMode) return;
-                // Right click at the pressed position (a real right mouse button, not the 2009 client's F11 trick)
-                sendScaledMousePosition(e.getX() + mTextureView.getX(), e.getY());
-                tapMouse(AWTInputEvent.BUTTON3_DOWN_MASK);
+                // Send RightClick
+                AWTInputBridge.sendKey((char)AWTInputEvent.VK_F11,AWTInputEvent.VK_F11);
+                AWTInputBridge.sendMousePress(AWTInputEvent.BUTTON1_DOWN_MASK);
                 super.onLongPress(e);
             }
 
@@ -253,42 +249,30 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
         }
     }
 
-    private boolean mDraggingCamera = false;
-    private float mDownX, mDownY;
+    private void panCamera(float dx, float dy) throws InterruptedException {
+        //Log.i("downthecrop-pan","dx: " +dx + " dy: " + dy);
+        final float threshold = 8.0f; // adjust this value as needed to control the sensitivity of the panning
 
-    private void endCameraDrag() {
-        if (mDraggingCamera) {
-            mDraggingCamera = false;
-            AWTInputBridge.sendMousePress(AWTInputEvent.BUTTON2_DOWN_MASK, false);
+        // Check horizontal panning
+        if(dx > threshold) {
+            // Finger moved to the right, pan camera to the right
+            AWTInputBridge.sendKey((char)AWTInputEvent.VK_RIGHT, AWTInputEvent.VK_RIGHT);
+        } else if(dx < -threshold) {
+            AWTInputBridge.sendKey((char)AWTInputEvent.VK_LEFT, AWTInputEvent.VK_LEFT);
+        }
+
+        // Check vertical panning
+        if(dy > threshold) {
+            // Finger moved down, pan camera up
+            AWTInputBridge.sendKey((char)AWTInputEvent.VK_UP, AWTInputEvent.VK_UP);
+        } else if(dy < -threshold) {
+            // Finger moved up, pan camera down
+            AWTInputBridge.sendKey((char)AWTInputEvent.VK_DOWN, AWTInputEvent.VK_DOWN);
         }
     }
 
-    private final java.util.Set<Integer> mHeldCameraKeys = new java.util.HashSet<>();
-    private final Runnable mReleaseCameraKeys = this::releaseCameraKeys;
-
-    private void releaseCameraKeys() {
-        mClickHandler.removeCallbacks(mReleaseCameraKeys);
-        for (int vk : mHeldCameraKeys) AWTInputBridge.sendKey((char) 0, vk, 0);
-        mHeldCameraKeys.clear();
-    }
-
-    private void holdCameraKey(int vk, boolean wanted) {
-        if (wanted && mHeldCameraKeys.add(vk)) AWTInputBridge.sendKey((char) 0, vk, 1);
-        else if (!wanted && mHeldCameraKeys.remove(vk)) AWTInputBridge.sendKey((char) 0, vk, 0);
-    }
-
-    /** Drag = hold the arrow keys while the finger moves (the client reads held keys once per frame). */
-    private void panCamera(float dx, float dy) throws InterruptedException {
-        final float threshold = 2.0f;
-        holdCameraKey(AWTInputEvent.VK_RIGHT, dx > threshold);
-        holdCameraKey(AWTInputEvent.VK_LEFT, dx < -threshold);
-        holdCameraKey(AWTInputEvent.VK_UP, dy > threshold);
-        holdCameraKey(AWTInputEvent.VK_DOWN, dy < -threshold);
-        mClickHandler.removeCallbacks(mReleaseCameraKeys);
-        mClickHandler.postDelayed(mReleaseCameraKeys, 120);
-    }
-
     @Override
+    public void onResume()    @Override
     public void onResume() {
         super.onResume();
         final int uiOptions = View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
@@ -335,12 +319,14 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
                     }
                     break;
                 case R.id.camera:
-                    if (!cameraMode) { // Camera-only mode: drags always turn the camera, taps do nothing
+                    if (!cameraMode) {
+                        AWTInputBridge.sendKey((char) AWTInputEvent.VK_F9, AWTInputEvent.VK_F9);
                         cameraMode = true;
-                        findViewById(R.id.camera).setBackground(getResources().getDrawable( R.drawable.control_button_pressed ));
-                    } else { // Camera Mode off
+                        findViewById(R.id.camera).setBackground(getResources().getDrawable(R.drawable.control_button_pressed));
+                    } else {
+                        AWTInputBridge.sendKey((char) AWTInputEvent.VK_F8, AWTInputEvent.VK_F8);
                         cameraMode = false;
-                        findViewById(R.id.camera).setBackground(getResources().getDrawable( R.drawable.control_button_normal ));
+                        findViewById(R.id.camera).setBackground(getResources().getDrawable(R.drawable.control_button_normal));
                     }
                     break;
                 case R.id.mouseMode:
@@ -354,7 +340,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if(event.getAction() == KeyEvent.ACTION_DOWN){
-            KeyEncoder.sendAndroidKey(event.getKeyCode(),(char)event.getUnicodeChar());
+            KeyEncoder.sendEncodedChar(event.getKeyCode(),(char)event.getUnicodeChar());
         }
         return true;
     }
@@ -373,36 +359,16 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
         mMousePointerImageView.setY(y);
     }
 
-    /** Left click, or one right click if the on-screen right-click button was armed. */
-    private int touchLogCount = 0;
-    private int posLogCount = 0;
-    private final android.os.Handler mClickHandler = new android.os.Handler(android.os.Looper.getMainLooper());
-
-    /** Press, hold and release a mouse button. The Darkan client samples button state once per frame,
-     *  so a press+release in the same millisecond is never seen as a click.
-     *  Everything stays on the UI thread: the native input bridge must not be called from other Java threads. */
-    private void tapMouse(final int downMask) {
-        // The offline game runs the server and a software-rendered client on the phone's CPU, so its frames
-        // are slow; hold the button much longer so the client is sure to see it.
-        final int hold = mSinglePlayer ? 450 : 130;
-        mClickHandler.postDelayed(() -> AWTInputBridge.sendMousePress(downMask, true), 60);
-        mClickHandler.postDelayed(() -> AWTInputBridge.sendMousePress(downMask, false), 60 + hold);
-    }
-
-    private void clickMouse() {
-        Logger.appendToLog("[Touch] click button=" + (rcState ? "right" : "left"));
-        tapMouse(rcState ? AWTInputEvent.BUTTON3_DOWN_MASK : AWTInputEvent.BUTTON1_DOWN_MASK);
-        if (rcState) clearRC();
-    }
-
     private void clearRC(){
         rcState = false;
-        runOnUiThread(() -> findViewById(R.id.mb2).setBackground(getResources().getDrawable( R.drawable.control_button_normal )));
+        findViewById(R.id.mb2).setBackground(getResources().getDrawable(R.drawable.control_button_normal));
+        AWTInputBridge.sendKey((char) AWTInputEvent.VK_F10, AWTInputEvent.VK_F10);
     }
 
     private void activateRC(){
         rcState = true;
-        findViewById(R.id.mb2).setBackground(getResources().getDrawable( R.drawable.control_button_pressed ));
+        findViewById(R.id.mb2).setBackground(getResources().getDrawable(R.drawable.control_button_pressed));
+        AWTInputBridge.sendKey((char) AWTInputEvent.VK_F11, AWTInputEvent.VK_F11);
     }
 
     @SuppressWarnings("SuspiciousNameCombination")
