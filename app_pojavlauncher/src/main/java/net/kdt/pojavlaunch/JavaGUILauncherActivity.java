@@ -19,6 +19,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
@@ -91,10 +92,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
         mTouchCharInput = findViewById(R.id.awt_touch_char);
         mTouchCharInput.setCharacterSender(new AwtCharSender());
 
-        findViewById(R.id.mouseMode).setOnTouchListener(this);
-        findViewById(R.id.keyboard).setOnTouchListener(this);
-        findViewById(R.id.camera).setOnTouchListener(this);
-        findViewById(R.id.mb2).setOnTouchListener(this);
+        setupHud();
 
         mTouchPad = findViewById(R.id.main_touchpad);
         mLoggerView = findViewById(R.id.launcherLoggerView);
@@ -133,10 +131,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
 
                 if (mGestureDetector.onTouchEvent(event)) {
                     sendScaledMousePosition(mouseX,mouseY);
-                    AWTInputBridge.sendMousePress(AWTInputEvent.BUTTON1_DOWN_MASK);
-                    if(rcState) {
-                        clearRC();
-                    }
+                    tapClick();
                 } else {
                     if (action == MotionEvent.ACTION_MOVE) { // 2
                         mouseX = Math.max(0, Math.min(currentDisplayMetrics.widthPixels, mouseX + (x - prevX) * mouseSpeed));
@@ -149,8 +144,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
                         if (event.getPointerCount() == 2) {
                             // Right-click event when a second finger touches the screen
                             // Simulating right-click by sending GLFW_MOUSE_BUTTON_RIGHT event
-                            AWTInputBridge.sendKey((char)AWTInputEvent.VK_F11,AWTInputEvent.VK_F11);
-                            AWTInputBridge.sendMousePress(AWTInputEvent.BUTTON1_DOWN_MASK);
+                            rightClick();
                         }
                     }
                 }
@@ -170,10 +164,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
                 // Use raw screen coordinates and the view's actual screen origin. This avoids
                 // mixing TextureView-local touch coordinates with parent-relative view offsets.
                 sendTouchMousePosition(event, true);
-                AWTInputBridge.sendMousePress(AWTInputEvent.BUTTON1_DOWN_MASK);
-                if(rcState) {
-                    clearRC();
-                }
+                tapClick();
                 return true;
             }
 
@@ -200,9 +191,9 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
         longPressDetector = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override
             public void onLongPress(MotionEvent e) {
-                // Send RightClick
-                AWTInputBridge.sendKey((char)AWTInputEvent.VK_F11,AWTInputEvent.VK_F11);
-                AWTInputBridge.sendMousePress(AWTInputEvent.BUTTON1_DOWN_MASK);
+                // Hold = right click at the finger
+                sendTouchMousePosition(e, false);
+                rightClick();
                 super.onLongPress(e);
             }
 
@@ -305,37 +296,8 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
     }
 
     @Override
-    public boolean onTouch(View v, MotionEvent e) { // these AWTInputEvent doesn't work for some reason
-        long time = System.currentTimeMillis();
-        if (time > lastPress + 500) {
-            switch (v.getId()) {
-                case R.id.keyboard:
-                    toggleKeyboard(this.getCurrentFocus());
-                    break;
-                case R.id.mb2:
-                    if (!rcState) {
-                        activateRC(); // Send F11 to activate RightClick
-                    } else {
-                        clearRC(); // Send F10 to clear RightClick
-                    }
-                    break;
-                case R.id.camera:
-                    if (!cameraMode) {
-                        AWTInputBridge.sendKey((char) AWTInputEvent.VK_F9, AWTInputEvent.VK_F9);
-                        cameraMode = true;
-                        findViewById(R.id.camera).setBackground(getResources().getDrawable(R.drawable.control_button_pressed));
-                    } else {
-                        AWTInputBridge.sendKey((char) AWTInputEvent.VK_F8, AWTInputEvent.VK_F8);
-                        cameraMode = false;
-                        findViewById(R.id.camera).setBackground(getResources().getDrawable(R.drawable.control_button_normal));
-                    }
-                    break;
-                case R.id.mouseMode:
-                    toggleVirtualMouse();
-            }
-            lastPress = time;
-        }
-        return true;
+    public boolean onTouch(View v, MotionEvent e) {
+        return false; // on-screen buttons are set up in setupHud()
     }
 
     @Override
@@ -362,14 +324,84 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
 
     private void clearRC(){
         rcState = false;
-        findViewById(R.id.mb2).setBackground(getResources().getDrawable(R.drawable.control_button_normal));
-        AWTInputBridge.sendKey((char) AWTInputEvent.VK_F10, AWTInputEvent.VK_F10);
+        View b = findViewById(R.id.btnSec);
+        if (b != null) b.setActivated(false);
     }
 
     private void activateRC(){
         rcState = true;
-        findViewById(R.id.mb2).setBackground(getResources().getDrawable(R.drawable.control_button_pressed));
-        AWTInputBridge.sendKey((char) AWTInputEvent.VK_F11, AWTInputEvent.VK_F11);
+        View b = findViewById(R.id.btnSec);
+        if (b != null) b.setActivated(true);
+    }
+
+    /** A tap: left click, or a right click if RIGHT CLICK was armed. */
+    private void tapClick() {
+        if (rcState) {
+            clearRC();
+            rightClick();
+        } else {
+            AWTInputBridge.sendMousePress(AWTInputEvent.BUTTON1_DOWN_MASK);
+        }
+    }
+
+    private void rightClick() {
+        AWTInputBridge.sendMousePress(AWTInputEvent.BUTTON3_DOWN_MASK);
+    }
+
+    private boolean mShiftHeld;
+
+    @SuppressLint("ClickableViewAccessibility")
+    private void setupHud() {
+        final View kb = findViewById(R.id.btnKeyboard);
+        final View mouse = findViewById(R.id.btnMouse);
+        final View shift = findViewById(R.id.btnShift);
+        final View tab = findViewById(R.id.btnTab);
+        final View pri = findViewById(R.id.btnPri);
+        final View sec = findViewById(R.id.btnSec);
+        final TextView hide = findViewById(R.id.btnHud);
+        final View bar = findViewById(R.id.hudBar);
+        final View clicks = findViewById(R.id.hudClicks);
+
+        kb.setOnClickListener(v -> toggleKeyboard(v));
+        mouse.setOnClickListener(v -> toggleVirtualMouse());
+        shift.setOnClickListener(v -> {
+            mShiftHeld = !mShiftHeld;
+            shift.setActivated(mShiftHeld);
+            AWTInputBridge.sendKey((char) 0, AWTInputEvent.VK_SHIFT, mShiftHeld ? 1 : 0);
+        });
+        tab.setOnClickListener(v -> AWTInputBridge.sendKey('\t', AWTInputEvent.VK_TAB));
+
+        // LEFT CLICK: press while held so it can also drag
+        pri.setOnTouchListener((v, ev) -> {
+            switch (ev.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    v.setPressed(true);
+                    AWTInputBridge.sendMousePress(AWTInputEvent.BUTTON1_DOWN_MASK, true);
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    v.setPressed(false);
+                    AWTInputBridge.sendMousePress(AWTInputEvent.BUTTON1_DOWN_MASK, false);
+                    return true;
+            }
+            return true;
+        });
+        // RIGHT CLICK: at the pointer in mouse mode; otherwise arms the next tap
+        sec.setOnClickListener(v -> {
+            if (mIsVirtualMouseEnabled) {
+                rightClick();
+            } else if (rcState) {
+                clearRC();
+            } else {
+                activateRC();
+            }
+        });
+        hide.setOnClickListener(v -> {
+            boolean show = bar.getVisibility() != View.VISIBLE;
+            bar.setVisibility(show ? View.VISIBLE : View.GONE);
+            clicks.setVisibility(show ? View.VISIBLE : View.GONE);
+            hide.setText(show ? "HIDE" : "SHOW");
+        });
     }
 
     /**
@@ -417,12 +449,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
 
     public void toggleVirtualMouse() {
         mIsVirtualMouseEnabled = !mIsVirtualMouseEnabled;
-        ImageView view = findViewById(R.id.mouseModeIco);
-        if(!mIsVirtualMouseEnabled){
-            view.setImageResource(R.drawable.touch);
-        } else{
-            view.setImageResource(R.drawable.ic_mouse3);
-        }
+        findViewById(R.id.btnMouse).setActivated(mIsVirtualMouseEnabled);
         mTouchPad.setVisibility(mIsVirtualMouseEnabled ? View.VISIBLE : View.GONE);
         Toast.makeText(this,
                 mIsVirtualMouseEnabled ? R.string.control_mouseon : R.string.control_mouseoff,
