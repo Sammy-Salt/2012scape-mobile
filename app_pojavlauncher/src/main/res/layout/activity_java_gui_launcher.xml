@@ -52,42 +52,56 @@
 			android:layout_width="match_parent"
 			android:layout_height="match_parent">
 
-			<!-- Top bar: KEYBOARD / MOUSE / SHIFT / TAB -->
+			<!-- Left column: HIDE, then KEYBOARD / MOUSE / SHIFT / TAB / CAMERA -->
 			<LinearLayout
-				android:id="@+id/hudBar"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
-				android:layout_gravity="top|center_horizontal"
-				android:layout_marginTop="6dp"
-				android:orientation="horizontal"
-				android:background="@drawable/hud_bar">
+				android:layout_gravity="start|center_vertical"
+				android:layout_marginStart="6dp"
+				android:orientation="vertical">
 
-			<TextView
-				android:id="@+id/btnKeyboard"
-				style="@style/HudButton"
-				android:text="KEYBOARD" />
-			<TextView
-				android:id="@+id/btnMouse"
-				style="@style/HudButton"
-				android:text="MOUSE" />
-			<TextView
-				android:id="@+id/btnShift"
-				style="@style/HudButton"
-				android:text="SHIFT" />
-			<TextView
-				android:id="@+id/btnTab"
-				style="@style/HudButton"
-				android:text="TAB" />
+				<TextView
+					android:id="@+id/btnHud"
+					style="@style/HudButton"
+					android:text="HIDE" />
+
+				<LinearLayout
+					android:id="@+id/hudBar"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:orientation="vertical">
+
+				<TextView
+					android:id="@+id/btnKeyboard"
+					style="@style/HudButton"
+					android:text="KEYBOARD" />
+				<TextView
+					android:id="@+id/btnMouse"
+					style="@style/HudButton"
+					android:text="MOUSE" />
+				<TextView
+					android:id="@+id/btnShift"
+					style="@style/HudButton"
+					android:text="SHIFT" />
+				<TextView
+					android:id="@+id/btnTab"
+					style="@style/HudButton"
+					android:text="TAB" />
+				<TextView
+					android:id="@+id/btnCam"
+					style="@style/HudButton"
+					android:text="CAMERA" />
+				</LinearLayout>
 			</LinearLayout>
 
-			<!-- Click buttons, within thumb reach on the right edge -->
+			<!-- Click buttons: right edge, mid-height, inside the black bar -->
 			<LinearLayout
 				android:id="@+id/hudClicks"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
-				android:layout_gravity="bottom|end"
-				android:layout_marginEnd="20dp"
-				android:layout_marginBottom="20dp"
+				android:layout_gravity="end|center_vertical"
+				android:layout_marginEnd="4dp"
+				android:layout_marginBottom="40dp"
 				android:orientation="vertical">
 
 				<TextView
@@ -98,19 +112,9 @@
 				<TextView
 					android:id="@+id/btnPri"
 					style="@style/HudRound"
-					android:layout_marginTop="14dp"
+					android:layout_marginTop="12dp"
 					android:text="LEFT\nCLICK" />
 			</LinearLayout>
-
-			<!-- Show / hide the controls -->
-			<TextView
-				android:id="@+id/btnHud"
-				style="@style/HudButton"
-				android:layout_gravity="top|start"
-				android:layout_marginStart="8dp"
-				android:layout_marginTop="6dp"
-				android:background="@drawable/hud_button"
-				android:text="HIDE" />
 		</FrameLayout>
 
 

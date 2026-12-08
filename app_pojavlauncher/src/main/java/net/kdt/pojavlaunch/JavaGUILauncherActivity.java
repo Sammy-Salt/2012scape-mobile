@@ -169,16 +169,23 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
             }
 
             switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    dragStartX = x;
+                    dragStartY = y;
+                    break;
                 case MotionEvent.ACTION_UP: // 1
                 case MotionEvent.ACTION_CANCEL: // 3
                 case MotionEvent.ACTION_POINTER_UP: // 6
+                    endCameraDrag();
                     break;
                 case MotionEvent.ACTION_MOVE: // 2
                     sendTouchMousePosition(event, false);
-                    try {
-                        panCamera(prevX-x, prevY-y);
-                    } catch (InterruptedException e) {
-                        throw new RuntimeException(e);
+                    // One finger dragging on the game rotates the camera, like holding the
+                    // middle mouse button and moving the mouse.
+                    if (!mTouchCameraDown && event.getPointerCount() == 1
+                            && Math.hypot(x - dragStartX, y - dragStartY) > 14) {
+                        mTouchCameraDown = true;
+                        AWTInputBridge.sendMousePress(MIDDLE_BUTTON, true);
                     }
                     break;
             }
@@ -303,7 +310,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if(event.getAction() == KeyEvent.ACTION_DOWN){
-            KeyEncoder.sendEncodedChar(event.getKeyCode(),(char)event.getUnicodeChar());
+            KeyEncoder.sendAndroidKey(event.getKeyCode(),(char)event.getUnicodeChar());
         }
         return true;
     }
@@ -340,15 +347,30 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
             clearRC();
             rightClick();
         } else {
+            if (mShiftHeld) { // make sure the game sees shift as held right before the click
+                AWTInputBridge.sendKey((char) 0, AWTInputEvent.VK_SHIFT, 1);
+            }
             AWTInputBridge.sendMousePress(AWTInputEvent.BUTTON1_DOWN_MASK);
         }
     }
 
     private void rightClick() {
-        AWTInputBridge.sendMousePress(AWTInputEvent.BUTTON3_DOWN_MASK);
+        AWTInputBridge.sendMousePress(RIGHT_BUTTON);
     }
 
     private boolean mShiftHeld;
+    private boolean mTouchCameraDown;
+    private float dragStartX, dragStartY;
+    /** Cacio's robot takes the old-style masks for the right/middle buttons (META_MASK / ALT_MASK). */
+    private static final int RIGHT_BUTTON = 4;
+    private static final int MIDDLE_BUTTON = 8;
+
+    private void endCameraDrag() {
+        if (mTouchCameraDown) {
+            mTouchCameraDown = false;
+            AWTInputBridge.sendMousePress(MIDDLE_BUTTON, false);
+        }
+    }
 
     @SuppressLint("ClickableViewAccessibility")
     private void setupHud() {
@@ -382,6 +404,22 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
                 case MotionEvent.ACTION_CANCEL:
                     v.setPressed(false);
                     AWTInputBridge.sendMousePress(AWTInputEvent.BUTTON1_DOWN_MASK, false);
+                    return true;
+            }
+            return true;
+        });
+        // CAMERA: hold it while dragging to rotate (needed in mouse mode)
+        final View cam = findViewById(R.id.btnCam);
+        cam.setOnTouchListener((v, ev) -> {
+            switch (ev.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    v.setActivated(true);
+                    AWTInputBridge.sendMousePress(MIDDLE_BUTTON, true);
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    v.setActivated(false);
+                    AWTInputBridge.sendMousePress(MIDDLE_BUTTON, false);
                     return true;
             }
             return true;

@@ -107,8 +107,16 @@ public final class SPMain {
         private int logged;
         private int allLogged;
 
+        private int keyLogged;
+
         @Override
         protected void dispatchEvent(AWTEvent event) {
+            if (event instanceof java.awt.event.KeyEvent && keyLogged++ < 80) {
+                java.awt.event.KeyEvent k = (java.awt.event.KeyEvent) event;
+                System.out.println("[SPMain] key id=" + k.getID() + " code=" + k.getKeyCode() + " char="
+                        + (int) k.getKeyChar() + " mods=" + k.getModifiersEx() + " on "
+                        + k.getSource().getClass().getName());
+            }
             if (event instanceof MouseEvent) {
                 MouseEvent e = (MouseEvent) event;
                 int id = e.getID();

@@ -46,7 +46,7 @@ public class TouchCharInput extends androidx.appcompat.widget.AppCompatEditText 
      */
     @Override
     protected void onTextChanged(CharSequence text, int start, int lengthBefore, int lengthAfter) {
-        if(lengthBefore == lengthAfter || lengthAfter == 30) return;
+        if(mIsDoingInternalChanges || lengthBefore == lengthAfter) return;
         Log.i("TouchCharInput","New Event (before/after)!: "+ lengthBefore + " : " + lengthAfter);
         boolean isBackSpace = (lengthBefore > lengthAfter);
         if(isBackSpace) {
