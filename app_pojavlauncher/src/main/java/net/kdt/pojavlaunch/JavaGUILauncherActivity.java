@@ -272,7 +272,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
     }
 
     @Override
-    public void onResume()    @Override
+    @Override
     public void onResume() {
         super.onResume();
         final int uiOptions = View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
