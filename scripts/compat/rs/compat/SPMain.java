@@ -115,7 +115,36 @@ public final class SPMain {
                             e.getX(), e.getY(), e.getClickCount(), e.isPopupTrigger(), button);
                 }
             }
+            if (event instanceof MouseEvent && !(event instanceof java.awt.event.MouseWheelEvent)
+                    && event.getSource() instanceof java.awt.Container) {
+                event = retarget((MouseEvent) event);
+            }
             super.dispatchEvent(event);
         }
+
+        /**
+         * The phone's AWT layer hands every mouse event to the outer window/panel instead of the
+         * heavyweight canvas the game actually listens on. Forward the event to the component
+         * under the pointer so the game sees it, like a desktop AWT does.
+         */
+        private MouseEvent retarget(MouseEvent e) {
+            try {
+                java.awt.Container src = (java.awt.Container) e.getSource();
+                java.awt.Component deep = javax.swing.SwingUtilities.getDeepestComponentAt(src, e.getX(), e.getY());
+                if (deep == null || deep == src || deep.isLightweight() || deep.getMouseListeners().length == 0) {
+                    return e;
+                }
+                java.awt.Point p = javax.swing.SwingUtilities.convertPoint(src, e.getX(), e.getY(), deep);
+                if (retargeted++ < 8) {
+                    System.out.println("[SPMain] retarget id=" + e.getID() + " " + src.getClass().getName() + " -> "
+                            + deep.getClass().getName() + " at " + p.x + "," + p.y);
+                }
+                return new MouseEvent(deep, e.getID(), e.getWhen(), e.getModifiers() | e.getModifiersEx(), p.x, p.y,
+                        e.getXOnScreen(), e.getYOnScreen(), e.getClickCount(), e.isPopupTrigger(), e.getButton());
+            } catch (Throwable t) {
+                return e;
+            }
+        }
+        private int retargeted;
     }
 }
