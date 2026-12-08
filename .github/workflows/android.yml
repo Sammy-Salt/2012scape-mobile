@@ -98,6 +98,7 @@ jobs:
 
       - name: Publish APK to Releases
         if: inputs.singleplayer || github.ref == 'refs/heads/darkan-singleplayer'
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -108,10 +109,10 @@ jobs:
             --notes "Installable APK with the Single RS 2012 offline world and bots bundled. Needs about 4 GB free for install and first launch."
 
       - name: Upload APK
-        if: ${{ !inputs.singleplayer && github.ref != 'refs/heads/darkan-singleplayer' }}
+        if: always() && (inputs.singleplayer || github.ref == 'refs/heads/darkan-singleplayer')
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug
+          name: 2012scape-singleplayer
           path: out/app-debug.apk
 
 # Rebuild after Java activity compile fixes.
