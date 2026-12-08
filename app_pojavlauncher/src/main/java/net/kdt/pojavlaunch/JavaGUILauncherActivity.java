@@ -73,10 +73,9 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
         mSinglePlayer = getIntent().getBooleanExtra(EXTRA_SINGLE_PLAYER, false);
         AWTCanvasView.configureForDisplay(getResources().getDisplayMetrics().widthPixels, getResources().getDisplayMetrics().heightPixels);
         if (mSinglePlayer) {
-            // The offline game's window is 774x588 plus a title bar, taller than the
-            // phone-shaped screen above, so give it a fixed 800x640 virtual screen.
-            AWTCanvasView.AWT_CANVAS_WIDTH = 800;
-            AWTCanvasView.AWT_CANVAS_HEIGHT = 640;
+            // The game window fills the whole virtual screen (SPMain pushes the title bar
+            // off-screen), and the client resizes itself to fit, so use the phone's own shape.
+            AWTCanvasView.AWT_CANVAS_HEIGHT = Math.max(540, AWTCanvasView.AWT_CANVAS_HEIGHT);
         }
         setContentView(R.layout.activity_java_gui_launcher);
 

@@ -44,6 +44,40 @@ public final class SPMain {
         }, "SPMain-geometry");
         geometry.setDaemon(true);
         geometry.start();
+        Thread fill = new Thread(new Runnable() {
+            public void run() {
+                int lastW = -1, lastH = -1;
+                while (true) {
+                    try {
+                        Thread.sleep(700);
+                        final java.awt.Dimension scr = Toolkit.getDefaultToolkit().getScreenSize();
+                        for (final java.awt.Frame f : java.awt.Frame.getFrames()) {
+                            if (!f.isVisible() || f.getWidth() < 300 || f.isUndecorated()) continue;
+                            final java.awt.Insets in = f.getInsets();
+                            final int x = -in.left, y = -in.top;
+                            final int w = scr.width + in.left + in.right, h = scr.height + in.top + in.bottom;
+                            java.awt.Rectangle b = f.getBounds();
+                            if (b.x == x && b.y == y && b.width == w && b.height == h) continue;
+                            EventQueue.invokeLater(new Runnable() {
+                                public void run() {
+                                    f.setBounds(x, y, w, h);
+                                    f.validate();
+                                }
+                            });
+                            if (w != lastW || h != lastH) {
+                                System.out.println("[SPMain] filling screen " + scr.width + "x" + scr.height
+                                        + " (frame " + w + "x" + h + " at " + x + "," + y + ")");
+                                lastW = w; lastH = h;
+                            }
+                        }
+                    } catch (Throwable t) {
+                        return;
+                    }
+                }
+            }
+        }, "SPMain-fill");
+        fill.setDaemon(true);
+        fill.start();
         Class<?> game = Class.forName("com.rs.SinglePlayerLauncher");
         Method main = game.getMethod("main", String[].class);
         main.invoke(null, (Object) args);
