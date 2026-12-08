@@ -31,7 +31,7 @@ jobs:
       # The old CI artifacts (PojavLauncherTeam/android-openjdk-build-multiarch) have expired.
       # The runner has ~14 GB free; the Single Player cache plus Gradle's copies need more.
       - name: Free disk space
-        if: inputs.singleplayer
+        if: inputs.singleplayer || github.ref == 'refs/heads/darkan-singleplayer'
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk/ndk/*-rc* /opt/hostedtoolcache/CodeQL
           df -h /
@@ -59,7 +59,7 @@ jobs:
       # Single Player: take the desktop release of Single RS 2012, convert its
       # jars to run on the phone's Java 17 and stage them as app assets.
       - name: Prepare Single Player assets
-        if: inputs.singleplayer
+        if: inputs.singleplayer || github.ref == 'refs/heads/darkan-singleplayer'
         run: ./scripts/prepare-singleplayer-assets.sh
 
       - uses: gradle/gradle-build-action@v2
@@ -96,7 +96,7 @@ jobs:
           unzip -l out/app-debug.apk | grep -E "assets/components/(jre|jre-new)/" || true
 
       - name: Publish APK to Releases
-        if: inputs.singleplayer
+        if: inputs.singleplayer || github.ref == 'refs/heads/darkan-singleplayer'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -107,7 +107,7 @@ jobs:
             --notes "Installable APK with the Single RS 2012 offline world and bots bundled. Needs about 4 GB free for install and first launch."
 
       - name: Upload APK
-        if: ${{ !inputs.singleplayer }}
+        if: ${{ !inputs.singleplayer && github.ref != 'refs/heads/darkan-singleplayer' }}
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
