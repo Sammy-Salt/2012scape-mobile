@@ -25,25 +25,6 @@ public final class SPMain {
         } catch (Throwable t) {
             System.out.println("[SPMain] could not install mouse button fix: " + t);
         }
-        Thread geometry = new Thread(new Runnable() {
-            public void run() {
-                for (int i = 0; i < 6; i++) {
-                    try {
-                        Thread.sleep(i == 0 ? 45000 : 20000);
-                        for (java.awt.Frame f : java.awt.Frame.getFrames()) {
-                            System.out.println("[SPMain] window " + f.getClass().getName() + " bounds=" + f.getBounds()
-                                    + " insets=" + f.getInsets() + " visible=" + f.isVisible()
-                                    + " screen=" + Toolkit.getDefaultToolkit().getScreenSize());
-                        }
-                        dumpClientThreads();
-                    } catch (Throwable t) {
-                        return;
-                    }
-                }
-            }
-        }, "SPMain-geometry");
-        geometry.setDaemon(true);
-        geometry.start();
         Thread fill = new Thread(new Runnable() {
             public void run() {
                 int lastW = -1, lastH = -1;
@@ -78,28 +59,10 @@ public final class SPMain {
         }, "SPMain-fill");
         fill.setDaemon(true);
         fill.start();
-        Class<?> game = Class.forName("com.rs.SinglePlayerLauncher");
+        // Offline: the bundled single player launcher. Online: set -Drs.main to the client's own main class.
+        Class<?> game = Class.forName(System.getProperty("rs.main", "com.rs.SinglePlayerLauncher"));
         Method main = game.getMethod("main", String[].class);
         main.invoke(null, (Object) args);
-    }
-
-    /** Prints where the client's own threads are (to tell a busy loop from a stuck one). */
-    static void dumpClientThreads() {
-        for (java.util.Map.Entry<Thread, StackTraceElement[]> en : Thread.getAllStackTraces().entrySet()) {
-            StackTraceElement[] st = en.getValue();
-            boolean client = false;
-            for (StackTraceElement el : st) {
-                String c = el.getClassName();
-                if (c.startsWith("com.rs.jagex.") || c.equals("com.rs.Loader") || c.startsWith("com.rs.client")) {
-                    client = true;
-                    break;
-                }
-            }
-            if (!client) continue;
-            StringBuilder sb = new StringBuilder("[SPMain] thread " + en.getKey().getName() + " " + en.getKey().getState());
-            for (int i = 0; i < Math.min(6, st.length); i++) sb.append("\n      ").append(st[i]);
-            System.out.println(sb);
-        }
     }
 
     private static final class ButtonFixQueue extends EventQueue {
@@ -111,7 +74,7 @@ public final class SPMain {
 
         @Override
         protected void dispatchEvent(AWTEvent event) {
-            if (event instanceof java.awt.event.KeyEvent && keyLogged++ < 80) {
+            if (event instanceof java.awt.event.KeyEvent && keyLogged++ < 30) {
                 java.awt.event.KeyEvent k = (java.awt.event.KeyEvent) event;
                 System.out.println("[SPMain] key id=" + k.getID() + " code=" + k.getKeyCode() + " char="
                         + (int) k.getKeyChar() + " mods=" + k.getModifiersEx() + " on "
@@ -120,7 +83,7 @@ public final class SPMain {
             if (event instanceof MouseEvent) {
                 MouseEvent e = (MouseEvent) event;
                 int id = e.getID();
-                if (id != MouseEvent.MOUSE_MOVED && id != MouseEvent.MOUSE_DRAGGED && allLogged++ < 80) {
+                if (id != MouseEvent.MOUSE_MOVED && id != MouseEvent.MOUSE_DRAGGED && allLogged++ < 30) {
                     java.awt.Component source = (java.awt.Component) e.getSource();
                     String componentScreen;
                     try {

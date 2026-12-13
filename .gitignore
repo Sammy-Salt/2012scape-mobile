@@ -9,3 +9,4 @@ local.properties
 app_pojavlauncher/.cxx/
 .vs/
 app_pojavlauncher/src/main/assets/singlerp/
+app_pojavlauncher/src/main/assets/dev/compat.jar

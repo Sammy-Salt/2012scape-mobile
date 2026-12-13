@@ -56,21 +56,12 @@
     </LinearLayout>
 
     <Button
-        android:id="@+id/devHello"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="DEV: Java 17 test"
-        android:textAllCaps="false"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintBottom_toTopOf="@+id/progress_layout" />
-
-    <Button
         android:id="@+id/devExport"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="DEV: Export logs"
+        android:text="Export logs"
         android:textAllCaps="false"
-        app:layout_constraintEnd_toStartOf="@+id/devHello"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintBottom_toTopOf="@+id/progress_layout" />
 
     <com.kdt.mcgui.ProgressLayout

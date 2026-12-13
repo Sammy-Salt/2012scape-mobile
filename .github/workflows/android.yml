@@ -38,16 +38,6 @@ jobs:
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk/ndk/*-rc* /opt/hostedtoolcache/CodeQL
           df -h /
 
-      - name: Get JRE 8 (from 2009Scape release APK)
-        run: |
-          set -e
-          wget -q -O base.apk https://github.com/2009scape/2009Scape-mobile/releases/download/hd-2.4/2009Scape-HD-2.4-debug.apk
-          echo "ccc622be8d72f0506643b4cc955768123f1436f601ceab4611048807262936cd  base.apk" | sha256sum -c -
-          mkdir -p app_pojavlauncher/src/main/assets/components/jre
-          unzip -q -j base.apk 'assets/components/jre/*' -d app_pojavlauncher/src/main/assets/components/jre
-          rm base.apk
-          ls -la app_pojavlauncher/src/main/assets/components/jre
-
       # JRE 17 (arm64 only, personal use on a 64-bit phone): upstream release jre17-ec28559 (archived repo, files still served).
       - name: Get JRE 17 (arm64)
         run: |
@@ -60,6 +50,13 @@ jobs:
 
       # Single Player: take the desktop release of Single RS 2012, convert its
       # jars to run on the phone's Java 17 and stage them as app assets.
+      # Input fixes for the phone's AWT layer, used by both online and offline play.
+      - name: Build input-fix helper
+        run: |
+          mkdir -p "$RUNNER_TEMP/compat" app_pojavlauncher/src/main/assets/dev
+          javac -source 8 -target 8 -nowarn -d "$RUNNER_TEMP/compat" scripts/compat/rs/compat/SPMain.java
+          (cd "$RUNNER_TEMP/compat" && jar cf "$GITHUB_WORKSPACE/app_pojavlauncher/src/main/assets/dev/compat.jar" rs)
+
       - name: Prepare Single Player assets
         if: inputs.singleplayer || github.ref == 'refs/heads/darkan-singleplayer'
         run: ./scripts/prepare-singleplayer-assets.sh
@@ -95,7 +92,7 @@ jobs:
           ls -la out/app-debug.apk
           AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt | sort -V | tail -1)
           "$AAPT" dump badging out/app-debug.apk | grep -E "^package:|^application-label:|^launchable-activity" || true
-          unzip -l out/app-debug.apk | grep -E "assets/components/(jre|jre-new)/" || true
+          unzip -l out/app-debug.apk | grep -E "assets/components/jre-new/" || true
 
       - name: Publish APK to Releases
         if: inputs.singleplayer || github.ref == 'refs/heads/darkan-singleplayer'

@@ -554,18 +554,19 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
             javaArgList.add("--add-exports=java.desktop/sun.awt.X11=ALL-UNNAMED");
             javaArgList.add("-XX:ErrorFile=" + new File(darkanHome, "logs/hs_err_%p.log").getAbsolutePath());
             javaArgList.add("-XX:+ShowCodeDetailsInExceptionMessages");
-            // TEMPORARY diagnostic: thread dumps to <darkanHome>/logs/watchdog-threads.txt (loaded by AWT).
-            File watchdogJar = new File(Tools.DIR_DATA, "watchdog.jar");
-            File watchdogOut = new File(darkanHome, "logs/watchdog-threads.txt");
+            // DevMain (inside watchdog.jar) types the saved login into the game's login screen.
+            // rs.compat.SPMain wraps it with the phone's input fixes (mouse button, click target, fullscreen).
+            File helperJar = new File(Tools.DIR_DATA, "watchdog.jar");
+            File compatJar = new File(Tools.DIR_DATA, "compat.jar");
             Tools.copyAssetFile(this, "dev/watchdog.jar", Tools.DIR_DATA, true);
-            watchdogOut.getParentFile().mkdirs();
-            watchdogOut.delete();
-            new File(darkanHome, "logs/exit-trace.txt").delete();
-            javaArgList.add("-Dwatchdog.out=" + watchdogOut.getAbsolutePath());
+            Tools.copyAssetFile(this, "dev/compat.jar", Tools.DIR_DATA, true);
+            new File(darkanHome, "logs").mkdirs();
+            javaArgList.add("-Dwatchdog.out=" + new File(darkanHome, "logs/watchdog-threads.txt").getAbsolutePath());
             javaArgList.add("-Ddarkan.login=" + SavedLogin.file().getAbsolutePath());
+            javaArgList.add("-Drs.main=DevMain");
             javaArgList.add("-cp");
-            javaArgList.add(nativeCp.getAbsolutePath() + ":" + clientJar.getAbsolutePath() + ":" + watchdogJar.getAbsolutePath());
-            javaArgList.add("DevMain"); // wrapper that starts the watchdog, then calls com.darkan.bot.BotKt.main
+            javaArgList.add(compatJar.getAbsolutePath() + ":" + nativeCp.getAbsolutePath() + ":" + clientJar.getAbsolutePath() + ":" + helperJar.getAbsolutePath());
+            javaArgList.add("rs.compat.SPMain");
             javaArgList.add(DarkanClientUpdater.LOBBY_HOST);
             javaArgList.add(String.valueOf(DarkanClientUpdater.LOBBY_PORT));
             gamedir = darkanHome;
