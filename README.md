@@ -15,25 +15,27 @@ experience.*
 ## ✨ About
 
 **2012scape Mobile** is an experimental Android application built to run
-the Darkan client on mobile devices.
+the online Darkan client on mobile devices also with built in server for single player offline use.
 
 The project adapts the existing [2009Scape
 Mobile](https://github.com/2009scape/2009Scape-mobile) launcher (based
 on PojavLauncher), replacing its original game-launch flow with the
 infrastructure needed to download, manage, and launch the **Darkan
 client --- build 727**.
+and the infrastructure to play single player and offline with easy access to both. 
 
 The goal is a practical mobile experience, with touch-friendly controls
 and a launcher that can keep the client up to date.
 
 ## 🧭 Project goals
 
--   📦 Download and manage Darkan client builds.
--   ☕ Integrate the **Java 17+** runtime required by the client.
--   🚀 Launch Darkan from an Android app.
--   🎮 Build toward usable touch and keyboard controls.
+-   📦 Download and manage Darkan client builds. (WORKING)
+-   ☕ Integrate the **Java 17+** runtime required by the client. (WORKING)
+-   🚀 Launch Darkan from an Android app.(WORKING)
+-   🎮 Build toward usable touch and keyboard controls. (WORKING)
 -   🔄 Support client updates through the launcher's update flow.
 -   ⚙️ Explore improved rendering support as development progresses.
+-   Establish an offline single player mode with in game bots to fill out the world. (WORKING)
 
 ## 🛠️ Development status
 
@@ -51,7 +53,7 @@ every feature is already complete.
   Target                      Direction
   --------------------------- ----------------------------------
   Platform                    Android
-  Initial architecture        ARM64
+  Initial architecture        ARM64(only)
   Game client                 Darkan, build 727
   Initial connection target   Darkan development lobby
   Base                        2009Scape Mobile / PojavLauncher
