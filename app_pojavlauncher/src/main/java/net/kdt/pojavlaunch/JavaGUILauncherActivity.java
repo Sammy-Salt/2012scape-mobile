@@ -442,22 +442,6 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
             }
             return true;
         });
-        // CAMERA: hold it while dragging to rotate (needed in mouse mode)
-        final View cam = findViewById(R.id.btnCam);
-        cam.setOnTouchListener((v, ev) -> {
-            switch (ev.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    v.setActivated(true);
-                    AWTInputBridge.sendMousePress(MIDDLE_BUTTON, true);
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    v.setActivated(false);
-                    AWTInputBridge.sendMousePress(MIDDLE_BUTTON, false);
-                    return true;
-            }
-            return true;
-        });
         // RIGHT CLICK: at the pointer in mouse mode; otherwise arms the next tap
         sec.setOnClickListener(v -> {
             if (mIsVirtualMouseEnabled) {

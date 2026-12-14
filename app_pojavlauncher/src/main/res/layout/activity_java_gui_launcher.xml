@@ -52,7 +52,7 @@
 			android:layout_width="match_parent"
 			android:layout_height="match_parent">
 
-			<!-- Left column: HIDE, then KEYBOARD / MOUSE / SHIFT / TAB / CAMERA -->
+			<!-- Left column: HIDE, then KEYBOARD / MOUSE / SHIFT / TAB -->
 			<LinearLayout
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
@@ -87,10 +87,6 @@
 					android:id="@+id/btnTab"
 					style="@style/HudButton"
 					android:text="TAB" />
-				<TextView
-					android:id="@+id/btnCam"
-					style="@style/HudButton"
-					android:text="CAMERA" />
 				</LinearLayout>
 			</LinearLayout>
 

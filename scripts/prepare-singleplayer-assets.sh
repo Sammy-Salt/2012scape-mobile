@@ -62,6 +62,35 @@ for c in "$WORK"/compat/out/rs/compat/*.class; do
 done
 python3 "$ROOT/scripts/downgrade_jar.py" "$BUNDLE/world/world-server.jar" "$OUT/world-server.jar" "${ADDS[@]}"
 
+echo "==> Replacing the Ollama bot chat with built-in phrase lists"
+# The bots only speak through a local LLM (Ollama), which a phone cannot run. scripts/server-patch holds a
+# drop-in class with the same API that picks lines from phrase lists instead; it replaces the original.
+mkdir -p "$WORK/patch"
+javac --release 17 -proc:none -nowarn -cp "$OUT/world-server.jar" -d "$WORK/patch" \
+    $(find "$ROOT/scripts/server-patch" -name '*.java')
+python3 - "$OUT/world-server.jar" "$WORK/patch" <<'PY'
+import os, shutil, sys, zipfile
+jar, patch = sys.argv[1], sys.argv[2]
+new = {}
+for d, _, fs in os.walk(patch):
+    for f in fs:
+        full = os.path.join(d, f)
+        new[os.path.relpath(full, patch).replace(os.sep, "/")] = full
+OLD = "com/rs/game/content/world/npcs/SimulatedPlayerOllama"
+tmp = jar + ".tmp"
+with zipfile.ZipFile(jar) as zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zout:
+    for item in zin.infolist():
+        n = item.filename
+        # drop the old class and its inner classes, but keep SimulatedPlayerOllamaSettings
+        if n == OLD + ".class" or n.startswith(OLD + "$") or n in new:
+            continue
+        zout.writestr(item, zin.read(n))
+    for n, full in new.items():
+        zout.write(full, n)
+shutil.move(tmp, jar)
+print("patched", ", ".join(sorted(new)))
+PY
+
 echo "==> Packing the server's data and plugins"
 (cd "$BUNDLE/world" && python3 - "$OUT/world-files.zip" <<'PY'
 import os, sys, zipfile
