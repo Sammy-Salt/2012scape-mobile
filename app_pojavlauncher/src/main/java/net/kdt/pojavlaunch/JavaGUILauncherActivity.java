@@ -537,6 +537,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
             } catch (IOException e) {
                 Logger.appendToLog("Warning: sound disabled: " + e);
             }
+            javaArgList.addAll(ScapeSettings.runtimeFlags(this));
             if (mSinglePlayer) {
                 // Offline mode: the bundled world server (with bots) and its client in one JVM.
                 SinglePlayerSetup.ensureUnpacked(this, Logger::appendToLog);

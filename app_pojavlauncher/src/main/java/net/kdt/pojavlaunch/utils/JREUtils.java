@@ -317,11 +317,6 @@ public class JREUtils {
                 "-Dos.version=Android-" + Build.VERSION.RELEASE,
                 "-Duser.timezone=" + TimeZone.getDefault().getID(),
 
-                //LWJGL 3 DEBUG FLAGS
-                "-Dorg.lwjgl.util.Debug=true",
-                "-Dorg.lwjgl.util.DebugFunctions=true",
-                "-Dorg.lwjgl.util.DebugLoader=true",
-
                 // GLFW Stub width height
                 "-Dglfwstub.windowWidth=" + Tools.getDisplayFriendlyRes(currentDisplayMetrics.widthPixels, LauncherPreferences.PREF_SCALE_FACTOR/100F),
                 "-Dglfwstub.windowHeight=" + Tools.getDisplayFriendlyRes(currentDisplayMetrics.heightPixels, LauncherPreferences.PREF_SCALE_FACTOR/100F),
@@ -531,7 +526,11 @@ public class JREUtils {
     public static native void releaseBridgeWindow();
     public static native void setupExitTrap(Context context);
     // Obtain AWT screen pixels to render on Android SurfaceView
-    public static native int[] renderAWTScreenFrame(/* Object canvas, int width, int height */);
+    /**
+     * Copies the game's screen into the given array (reused every frame).
+     * @return 0 = no screen yet, 1 = unchanged since the last call, 2 = updated
+     */
+    public static native int renderAWTScreenFrame(int[] dest);
     static {
         System.loadLibrary("pojavexec");
         System.loadLibrary("pojavexec_awt");

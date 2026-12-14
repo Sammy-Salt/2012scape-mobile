@@ -70,6 +70,20 @@
     </PreferenceCategory>
 
     <PreferenceCategory android:title="Advanced">
+        <ListPreference
+            android:key="gcMode"
+            android:title="Garbage collector"
+            android:summary="Experimental. Serial uses the least memory and background work. Applies next time you start the game; if the game fails to start, set this back to Java default."
+            android:entries="@array/scape_gc_entries"
+            android:entryValues="@array/scape_gc_values"
+            android:defaultValue="default" />
+        <ListPreference
+            android:key="jitMode"
+            android:title="Code compiler"
+            android:summary="Experimental. Fast start can shorten loading and run cooler, but may lower top speed later. Applies next time you start the game."
+            android:entries="@array/scape_jit_entries"
+            android:entryValues="@array/scape_jit_values"
+            android:defaultValue="default" />
         <androidx.preference.EditTextPreference
             android:key="javaArgs"
             android:singleLine="true"

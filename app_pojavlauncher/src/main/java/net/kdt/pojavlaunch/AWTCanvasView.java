@@ -84,24 +84,25 @@ public class AWTCanvasView extends TextureView implements TextureView.SurfaceTex
         long sleepTime;
         long sleepMillis;
         int sleepNanos;
-        int[] rgbArray;
+        final int[] rgbArray = new int[AWT_CANVAS_WIDTH * AWT_CANVAS_HEIGHT]; // reused for every frame
         // define the frame rate limit
         final long frameTimeNanos = (long)(NANOS / Math.max(5, Math.min(120, fpsCap)));
         long frameDuration;
+        long lastDrawNanos = 0;
 
         try {
             while (!mIsDestroyed && surface.isValid()) {
                 frameStartNanos = System.nanoTime();
-                canvas = surface.lockCanvas(null);
-                canvas.drawRGB(0, 0, 0);
-                rgbArray = JREUtils.renderAWTScreenFrame();
-                if (rgbArray != null) {
-                    canvas.save();
+                int state = JREUtils.renderAWTScreenFrame(rgbArray);
+                // Menus and idle moments leave the picture unchanged: skip the redraw. The view keeps its last
+                // image, but repaint now and then anyway in case the surface lost it.
+                if (state == 2 || (state == 1 && frameStartNanos - lastDrawNanos > 1_000_000_000L)) {
+                    canvas = surface.lockCanvas(null);
                     rgbArrayBitmap.setPixels(rgbArray, 0, AWT_CANVAS_WIDTH, 0, 0, AWT_CANVAS_WIDTH, AWT_CANVAS_HEIGHT);
                     canvas.drawBitmap(rgbArrayBitmap, 0, 0, paint);
-                    canvas.restore();
+                    surface.unlockCanvasAndPost(canvas);
+                    lastDrawNanos = frameStartNanos;
                 }
-                surface.unlockCanvasAndPost(canvas);
 
                 // frame rate limiting
                 frameEndNanos = System.nanoTime();

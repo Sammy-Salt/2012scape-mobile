@@ -44,6 +44,16 @@ public final class ScapeSettings {
     public static float hudAlpha(Context c) { return intPref(c, "hudOpacity", 100) / 100f; }
     public static boolean hudOnLeft(Context c) { return "left".equals(prefs(c).getString("hudSide", "right")); }
 
+    /** Java runtime tuning flags, only the ones the user picked (default adds nothing). */
+    public static java.util.List<String> runtimeFlags(Context c) {
+        java.util.List<String> flags = new java.util.ArrayList<>();
+        String gc = prefs(c).getString("gcMode", "default");
+        if ("serial".equals(gc)) flags.add("-XX:+UseSerialGC");
+        else if ("parallel".equals(gc)) flags.add("-XX:+UseParallelGC");
+        if ("fast".equals(prefs(c).getString("jitMode", "default"))) flags.add("-XX:TieredStopAtLevel=1");
+        return flags;
+    }
+
     /** The memory the user chose, or -1 if they never touched the slider. */
     public static int chosenMemoryMb(Context c) {
         SharedPreferences p = prefs(c);

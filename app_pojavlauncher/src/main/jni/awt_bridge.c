@@ -77,51 +77,56 @@ JNIEXPORT void JNICALL Java_net_kdt_pojavlaunch_AWTInputBridge_nativeSendData(JN
     );
 }
 
-// TODO: check for memory leaks
-// int printed = 0;
-int threadAttached = 0;
-JNIEXPORT jintArray JNICALL Java_net_kdt_pojavlaunch_utils_JREUtils_renderAWTScreenFrame(JNIEnv* env, jclass clazz /*, jobject canvas, jint width, jint height */) {
+/*
+ * Copies the game's screen into `dest` (an int[] the caller reuses every frame, so nothing is allocated here).
+ * Returns 0 when there is no screen yet, 1 when the picture is identical to the one already in `dest`
+ * (the caller can skip drawing), and 2 when `dest` was updated.
+ */
+JNIEXPORT jint JNICALL Java_net_kdt_pojavlaunch_utils_JREUtils_renderAWTScreenFrame(JNIEnv* env, jclass clazz, jintArray dest) {
     if (runtimeJNIEnvPtr_GRAPHICS == NULL) {
         if (runtimeJavaVMPtr == NULL) {
-            return NULL;
+            return 0;
         } else {
             (*runtimeJavaVMPtr)->AttachCurrentThread(runtimeJavaVMPtr, &runtimeJNIEnvPtr_GRAPHICS, NULL);
         }
     }
+    JNIEnv* jre = runtimeJNIEnvPtr_GRAPHICS;
 
-    int *rgbArray;
-    jintArray jreRgbArray, androidRgbArray;
-  
     if (method_GetRGB == NULL) {
-        class_CTCScreen = (*runtimeJNIEnvPtr_GRAPHICS)->FindClass(runtimeJNIEnvPtr_GRAPHICS, "net/java/openjdk/cacio/ctc/CTCScreen");
-        if ((*runtimeJNIEnvPtr_GRAPHICS)->ExceptionCheck(runtimeJNIEnvPtr_GRAPHICS) == JNI_TRUE) {
-            (*runtimeJNIEnvPtr_GRAPHICS)->ExceptionClear(runtimeJNIEnvPtr_GRAPHICS);
-            class_CTCScreen = (*runtimeJNIEnvPtr_GRAPHICS)->FindClass(runtimeJNIEnvPtr_GRAPHICS, "com/github/caciocavallosilano/cacio/ctc/CTCScreen");
+        class_CTCScreen = (*jre)->FindClass(jre, "net/java/openjdk/cacio/ctc/CTCScreen");
+        if ((*jre)->ExceptionCheck(jre) == JNI_TRUE) {
+            (*jre)->ExceptionClear(jre);
+            class_CTCScreen = (*jre)->FindClass(jre, "com/github/caciocavallosilano/cacio/ctc/CTCScreen");
         }
         assert(class_CTCScreen != NULL);
-        method_GetRGB = (*runtimeJNIEnvPtr_GRAPHICS)->GetStaticMethodID(runtimeJNIEnvPtr_GRAPHICS, class_CTCScreen, "getCurrentScreenRGB", "()[I");
+        method_GetRGB = (*jre)->GetStaticMethodID(jre, class_CTCScreen, "getCurrentScreenRGB", "()[I");
         assert(method_GetRGB != NULL);
     }
-    jreRgbArray = (jintArray) (*runtimeJNIEnvPtr_GRAPHICS)->CallStaticObjectMethod(
-        runtimeJNIEnvPtr_GRAPHICS,
-        class_CTCScreen,
-        method_GetRGB
-    );
+    jintArray jreRgbArray = (jintArray) (*jre)->CallStaticObjectMethod(jre, class_CTCScreen, method_GetRGB);
     if (jreRgbArray == NULL) {
-        return NULL;
+        return 0;
     }
-    
-    // Copy JRE RGB array memory to Android.
-    int arrayLength = (*runtimeJNIEnvPtr_GRAPHICS)->GetArrayLength(runtimeJNIEnvPtr_GRAPHICS, jreRgbArray);
-    rgbArray = (*runtimeJNIEnvPtr_GRAPHICS)->GetIntArrayElements(runtimeJNIEnvPtr_GRAPHICS, jreRgbArray, 0);
-    androidRgbArray = (*env)->NewIntArray(env, arrayLength);
-    (*env)->SetIntArrayRegion(env, androidRgbArray, 0, arrayLength, rgbArray);
 
-    (*runtimeJNIEnvPtr_GRAPHICS)->ReleaseIntArrayElements(runtimeJNIEnvPtr_GRAPHICS, jreRgbArray, rgbArray, NULL);
-    // (*env)->DeleteLocalRef(env, androidRgbArray);
-    // free(rgbArray);
-    
-    return androidRgbArray;
+    jsize srcLen = (*jre)->GetArrayLength(jre, jreRgbArray);
+    jsize dstLen = (*env)->GetArrayLength(env, dest);
+    jsize n = srcLen < dstLen ? srcLen : dstLen;
+
+    jint result = 1;
+    // Critical access hands out the arrays' own memory, so there is no copy beyond the one memcpy below.
+    jint* src = (jint*) (*jre)->GetPrimitiveArrayCritical(jre, jreRgbArray, NULL);
+    if (src != NULL) {
+        jint* dst = (jint*) (*env)->GetPrimitiveArrayCritical(env, dest, NULL);
+        if (dst != NULL) {
+            if (memcmp(dst, src, (size_t) n * sizeof(jint)) != 0) {
+                memcpy(dst, src, (size_t) n * sizeof(jint));
+                result = 2;
+            }
+            (*env)->ReleasePrimitiveArrayCritical(env, dest, dst, 0);
+        }
+        (*jre)->ReleasePrimitiveArrayCritical(jre, jreRgbArray, src, JNI_ABORT);
+    }
+    (*jre)->DeleteLocalRef(jre, jreRgbArray);
+    return result;
 }
 
 JNIEXPORT void JNICALL Java_net_java_openjdk_cacio_ctc_CTCClipboard_nQuerySystemClipboard(JNIEnv *env, jclass clazz) {
