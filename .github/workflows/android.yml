@@ -54,8 +54,8 @@ jobs:
       - name: Build input-fix helper
         run: |
           mkdir -p "$RUNNER_TEMP/compat" app_pojavlauncher/src/main/assets/dev
-          javac -source 8 -target 8 -nowarn -d "$RUNNER_TEMP/compat" scripts/compat/rs/compat/SPMain.java
-          (cd "$RUNNER_TEMP/compat" && jar cf "$GITHUB_WORKSPACE/app_pojavlauncher/src/main/assets/dev/compat.jar" rs)
+          javac -source 8 -target 8 -nowarn -d "$RUNNER_TEMP/compat" $(find scripts/compat -name '*.java')
+          (cd "$RUNNER_TEMP/compat" && jar cf "$GITHUB_WORKSPACE/app_pojavlauncher/src/main/assets/dev/compat.jar" rs -C "$GITHUB_WORKSPACE/scripts/compat" META-INF)
 
       - name: Prepare Single Player assets
         if: inputs.singleplayer || github.ref == 'refs/heads/darkan-singleplayer'

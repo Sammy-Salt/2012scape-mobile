@@ -147,14 +147,14 @@ final class SinglePlayerSetup {
     }
 
     /** Java arguments that start the bundled world server and client together. */
-    static void addLaunchArgs(List<String> args) {
+    static void addLaunchArgs(List<String> args, String compatJar) {
         args.add("-Ddarkan.singlePlayer=true");
         args.add("-Ddarkan.safemode=true"); // the client's software renderer
         args.add("-Ddarkan.cache.path=" + cacheDir());
         args.add("-Ddarkan.save.path=" + saveDir());
         args.add("-Ddarkan.xpRate=1");
         args.add("-cp");
-        args.add(serverJar() + ":" + clientJar());
+        args.add(compatJar + ":" + serverJar() + ":" + clientJar());
         args.add("rs.compat.SPMain"); // fixes mouse buttons, then starts com.rs.SinglePlayerLauncher
     }
 }

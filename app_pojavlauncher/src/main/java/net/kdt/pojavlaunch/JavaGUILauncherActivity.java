@@ -508,10 +508,21 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
             Tools.getCacioJavaArgs(javaArgList, false);
             Logger.appendToLog("Info: Selected Java runtime: " + runtime.name
                     + " (Java " + runtime.javaVersion + ")");
+            // Sound: the game's Java Sound lines stream PCM to AudioBridge (see rs.compat.audio).
+            File audioJar = new File(Tools.DIR_DATA, "compat.jar");
+            Tools.copyAssetFile(this, "dev/compat.jar", Tools.DIR_DATA, true);
+            try {
+                long[] audio = AudioBridge.start();
+                javaArgList.add("-Drs.audio.port=" + audio[0]);
+                javaArgList.add("-Drs.audio.token=" + audio[1]);
+                javaArgList.add("-Djavax.sound.sampled.SourceDataLine=rs.compat.audio.AndroidMixerProvider");
+            } catch (IOException e) {
+                Logger.appendToLog("Warning: sound disabled: " + e);
+            }
             if (mSinglePlayer) {
                 // Offline mode: the bundled world server (with bots) and its client in one JVM.
                 SinglePlayerSetup.ensureUnpacked(this, Logger::appendToLog);
-                SinglePlayerSetup.addLaunchArgs(javaArgList);
+                SinglePlayerSetup.addLaunchArgs(javaArgList, audioJar.getAbsolutePath());
                 gamedir = SinglePlayerSetup.worldDir(); // the server reads data/ and plugins/ from here
                 Logger.appendToLog("Info: Java arguments: " + Arrays.toString(javaArgList.toArray(new String[0])));
                 return JREUtils.launchJavaVM(this, runtime, gamedir, javaArgList, LauncherPreferences.PREF_CUSTOM_JAVA_ARGS);
