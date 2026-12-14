@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="scape_preset_entries">
+        <item>Custom (my own choices)</item>
+        <item>Low (older phones)</item>
+        <item>Balanced</item>
+        <item>High (best quality)</item>
+    </string-array>
+    <string-array name="scape_preset_values">
+        <item>custom</item>
+        <item>low</item>
+        <item>balanced</item>
+        <item>high</item>
+    </string-array>
+    <string-array name="scape_res_entries">
+        <item>Low (960 wide)</item>
+        <item>Medium (1080 wide)</item>
+        <item>High (1200 wide)</item>
+        <item>Native (your screen, up to 1920)</item>
+    </string-array>
+    <string-array name="scape_res_values">
+        <item>960</item>
+        <item>1080</item>
+        <item>1200</item>
+        <item>native</item>
+    </string-array>
+    <string-array name="scape_fps_entries">
+        <item>20 FPS</item>
+        <item>30 FPS</item>
+        <item>45 FPS</item>
+        <item>60 FPS</item>
+    </string-array>
+    <string-array name="scape_fps_values">
+        <item>20</item>
+        <item>30</item>
+        <item>45</item>
+        <item>60</item>
+    </string-array>
+    <string-array name="scape_bots_entries">
+        <item>Normal (all bots)</item>
+        <item>Half</item>
+        <item>A quarter</item>
+        <item>No bots</item>
+    </string-array>
+    <string-array name="scape_bots_values">
+        <item>100</item>
+        <item>50</item>
+        <item>25</item>
+        <item>0</item>
+    </string-array>
+    <string-array name="scape_hud_size_entries">
+        <item>Small</item>
+        <item>Normal</item>
+        <item>Large</item>
+    </string-array>
+    <string-array name="scape_hud_size_values">
+        <item>80</item>
+        <item>100</item>
+        <item>125</item>
+    </string-array>
+    <string-array name="scape_hud_opacity_entries">
+        <item>100%</item>
+        <item>75%</item>
+        <item>50%</item>
+    </string-array>
+    <string-array name="scape_hud_opacity_values">
+        <item>100</item>
+        <item>75</item>
+        <item>50</item>
+    </string-array>
+    <string-array name="scape_hud_side_entries">
+        <item>Right edge</item>
+        <item>Left edge</item>
+    </string-array>
+    <string-array name="scape_hud_side_values">
+        <item>right</item>
+        <item>left</item>
+    </string-array>
+</resources>

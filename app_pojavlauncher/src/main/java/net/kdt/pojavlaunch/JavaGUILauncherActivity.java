@@ -67,12 +67,45 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
     private boolean mSkipDetectMod;
     private static boolean mIsVirtualMouseEnabled;
 
+    /** Button size, opacity and side, exactly as chosen in Settings (defaults leave everything as designed). */
+    private void applyHudSettings(final View column, final View clicks) {
+        final float scale = ScapeSettings.hudScale(this);
+        final float alpha = ScapeSettings.hudAlpha(this);
+        final boolean left = ScapeSettings.hudOnLeft(this);
+        column.setAlpha(alpha);
+        clicks.setAlpha(alpha);
+        if (left) {
+            // The click buttons move to the left edge, next to the column of tool buttons.
+            android.widget.FrameLayout.LayoutParams lp = (android.widget.FrameLayout.LayoutParams) clicks.getLayoutParams();
+            lp.gravity = android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL;
+            lp.setMarginStart(Math.round(112 * getResources().getDisplayMetrics().density * scale));
+            lp.setMarginEnd(0);
+            clicks.setLayoutParams(lp);
+        }
+        if (scale != 1f) {
+            column.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                v.setPivotX(0f);
+                v.setPivotY((b - t) / 2f);
+                v.setScaleX(scale);
+                v.setScaleY(scale);
+            });
+            clicks.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                v.setPivotX(left ? 0f : (r - l));
+                v.setPivotY((b - t) / 2f);
+                v.setScaleX(scale);
+                v.setScaleY(scale);
+            });
+        }
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mSinglePlayer = getIntent().getBooleanExtra(EXTRA_SINGLE_PLAYER, false);
-        AWTCanvasView.configureForDisplay(getResources().getDisplayMetrics().widthPixels, getResources().getDisplayMetrics().heightPixels);
+        AWTCanvasView.configureForDisplay(getResources().getDisplayMetrics().widthPixels, getResources().getDisplayMetrics().heightPixels,
+                ScapeSettings.renderWidth(this));
+        AWTCanvasView.fpsCap = ScapeSettings.fpsCap(this);
         if (mSinglePlayer) {
             // The game window fills the whole virtual screen (SPMain pushes the title bar
             // off-screen), and the client resizes itself to fit, so use the phone's own shape.
@@ -383,6 +416,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
         final TextView hide = findViewById(R.id.btnHud);
         final View bar = findViewById(R.id.hudBar);
         final View clicks = findViewById(R.id.hudClicks);
+        applyHudSettings((View) bar.getParent(), clicks);
 
         kb.setOnClickListener(v -> toggleKeyboard(v));
         mouse.setOnClickListener(v -> toggleVirtualMouse());
@@ -522,6 +556,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
             if (mSinglePlayer) {
                 // Offline mode: the bundled world server (with bots) and its client in one JVM.
                 SinglePlayerSetup.ensureUnpacked(this, Logger::appendToLog);
+                ScapeSettings.applyBots(this, SinglePlayerSetup.worldDir());
                 SinglePlayerSetup.addLaunchArgs(javaArgList, audioJar.getAbsolutePath());
                 gamedir = SinglePlayerSetup.worldDir(); // the server reads data/ and plugins/ from here
                 Logger.appendToLog("Info: Java arguments: " + Arrays.toString(javaArgList.toArray(new String[0])));
@@ -534,8 +569,10 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
             File clientJar = DarkanClientUpdater.ensureClient(darkanHome);
 
             // Safe (software) renderer: toolkit 0 needs no native OpenGL library.
+            // 1024 MB as before, unless the user chose an amount on the Settings screen.
+            int chosenMb = ScapeSettings.chosenMemoryMb(this);
             javaArgList.add("-Xms256m");
-            javaArgList.add("-Xmx1024m");
+            javaArgList.add("-Xmx" + (chosenMb > 0 ? chosenMb : 1024) + "m");
             javaArgList.add("-Dbot.enabled=false");
             javaArgList.add("-Dtoolkit=0");
             // The client bundles glibc LWJGL natives that cannot load on Android (libpthread.so.0), and LWJGL

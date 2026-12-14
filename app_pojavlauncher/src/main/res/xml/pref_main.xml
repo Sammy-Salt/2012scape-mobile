@@ -1,58 +1,80 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
-    xmlns:app2="http://schemas.android.com/apk/res-auto"
     xmlns:android="http://schemas.android.com/apk/res/android"
-    app:key=""
-    >
+    app:key="">
 
-    <net.kdt.pojavlaunch.prefs.BackButtonPreference/>
-
-    <PreferenceCategory
-        android:title="Categories"
-        >
-
-        <Preference
-            android:key="video_screen_setting"
-            android:title="@string/preference_video_title"
-            android:summary="@string/preference_video_description"
-            android:fragment="net.kdt.pojavlaunch.prefs.screens.LauncherPreferenceVideoFragment"
-            android:icon="@drawable/ic_setting_video"
-            />
-
-        <Preference
-            android:key="control_screen_setting"
-            android:title="@string/preference_control_title"
-            android:summary="@string/preference_control_description"
-            android:fragment="net.kdt.pojavlaunch.prefs.screens.LauncherPreferenceControlFragment"
-            android:icon="@drawable/ic_menu_custom_controls"
-            />
-
-        <Preference
-            android:key="java_screen_setting"
-            android:title="@string/preference_java_title"
-            android:summary="@string/preference_java_description"
-            android:fragment="net.kdt.pojavlaunch.prefs.screens.LauncherPreferenceJavaFragment"
-            android:icon="@drawable/ic_setting_java_runtime"
-            />
-
-        <Preference
-            android:key="misc_screen_setting"
-            android:title="@string/preference_misc_title"
-            android:summary="@string/preference_misc_description"
-            android:fragment="net.kdt.pojavlaunch.prefs.screens.LauncherPreferenceMiscellaneousFragment"
-            android:icon="@drawable/ic_setting_misc"
-            />
-
-
-        <Preference
-            android:key="experimental_screen_setting"
-            android:title="@string/preference_experimental_title"
-            android:summary="@string/preference_experimental_description"
-            android:fragment="net.kdt.pojavlaunch.prefs.screens.LauncherPreferenceExperimentalFragment"
-            />
+    <PreferenceCategory android:title="Performance">
+        <ListPreference
+            android:key="perfPreset"
+            android:title="Quality preset"
+            android:summary="Picking a preset fills in the three settings below. Nothing is chosen for you; changing any of them yourself switches this back to Custom."
+            android:entries="@array/scape_preset_entries"
+            android:entryValues="@array/scape_preset_values"
+            android:defaultValue="custom" />
+        <ListPreference
+            android:key="renderRes"
+            android:title="Render resolution"
+            android:summary="Lower is smoother on slower phones (the picture is stretched to fill the screen). Applies next time you start the game."
+            android:entries="@array/scape_res_entries"
+            android:entryValues="@array/scape_res_values"
+            android:defaultValue="1200" />
+        <ListPreference
+            android:key="fpsCap"
+            android:title="Frame rate limit"
+            android:summary="Limits how often the screen is redrawn. Applies next time you start the game."
+            android:entries="@array/scape_fps_entries"
+            android:entryValues="@array/scape_fps_values"
+            android:defaultValue="60" />
+        <net.kdt.pojavlaunch.prefs.CustomSeekBarPreference
+            android:key="allocation"
+            android:title="Game memory"
+            android:summary="Memory given to the game. Only used once you set it here; until then Play Online uses 1024 MB and Play Offline uses the app's own estimate."
+            app:showSeekBarValue="true"
+            app:seekBarIncrement="10"
+            app:selectable="false" />
     </PreferenceCategory>
 
+    <PreferenceCategory android:title="Play Offline">
+        <ListPreference
+            android:key="botCount"
+            android:title="Bots"
+            android:summary="How many simulated players fill the offline world. Fewer bots run better on slower phones."
+            android:entries="@array/scape_bots_entries"
+            android:entryValues="@array/scape_bots_values"
+            android:defaultValue="100" />
+    </PreferenceCategory>
 
+    <PreferenceCategory android:title="On-screen buttons">
+        <ListPreference
+            android:key="hudSize"
+            android:title="Button size"
+            android:entries="@array/scape_hud_size_entries"
+            android:entryValues="@array/scape_hud_size_values"
+            android:defaultValue="100"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="hudOpacity"
+            android:title="Button opacity"
+            android:entries="@array/scape_hud_opacity_entries"
+            android:entryValues="@array/scape_hud_opacity_values"
+            android:defaultValue="100"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="hudSide"
+            android:title="Click buttons sit on the"
+            android:entries="@array/scape_hud_side_entries"
+            android:entryValues="@array/scape_hud_side_values"
+            android:defaultValue="right"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="Advanced">
+        <androidx.preference.EditTextPreference
+            android:key="javaArgs"
+            android:singleLine="true"
+            android:dialogTitle="Extra Java arguments"
+            android:title="Extra Java arguments"
+            android:summary="For experts. Added to the game's start-up command." />
+    </PreferenceCategory>
 </PreferenceScreen>

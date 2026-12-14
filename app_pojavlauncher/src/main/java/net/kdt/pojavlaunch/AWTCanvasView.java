@@ -19,10 +19,19 @@ public class AWTCanvasView extends TextureView implements TextureView.SurfaceTex
 
     /** Size the virtual screen to the phone's landscape aspect ratio so the game fills the display. */
     public static void configureForDisplay(int displayW, int displayH) {
+        configureForDisplay(displayW, displayH, 1200);
+    }
+
+    /** Frame rate limit chosen in Settings (60 = as before). */
+    public static volatile int fpsCap = 60;
+
+    /** @param width virtual screen width; 0 = the phone's own width, capped at 1920 */
+    public static void configureForDisplay(int displayW, int displayH, int width) {
         int w = Math.max(displayW, displayH), h = Math.min(displayW, displayH);
         if (w <= 0 || h <= 0) return;
-        AWT_CANVAS_WIDTH = 1200;
-        AWT_CANVAS_HEIGHT = Math.max(480, (int) Math.round(1200.0 * h / w) & ~1);
+        int cw = width <= 0 ? Math.min(1920, w) & ~1 : width;
+        AWT_CANVAS_WIDTH = cw;
+        AWT_CANVAS_HEIGHT = Math.max(480, (int) Math.round((double) cw * h / w) & ~1);
     }
     private static final double NANOS = 1000000000.0;
     private boolean mIsDestroyed = false;
@@ -77,7 +86,7 @@ public class AWTCanvasView extends TextureView implements TextureView.SurfaceTex
         int sleepNanos;
         int[] rgbArray;
         // define the frame rate limit
-        final long frameTimeNanos = (long)(NANOS / 60); // Targeting 60 FPS
+        final long frameTimeNanos = (long)(NANOS / Math.max(5, Math.min(120, fpsCap)));
         long frameDuration;
 
         try {
