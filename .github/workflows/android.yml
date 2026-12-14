@@ -57,9 +57,22 @@ jobs:
           javac -source 8 -target 8 -nowarn -d "$RUNNER_TEMP/compat" $(find scripts/compat -name '*.java')
           (cd "$RUNNER_TEMP/compat" && jar cf "$GITHUB_WORKSPACE/app_pojavlauncher/src/main/assets/dev/compat.jar" rs -C "$GITHUB_WORKSPACE/scripts/compat" META-INF)
 
+      # The asset script compiles the bot-chat patch against the Java 17 server jar, so it needs a JDK 17 javac.
+      - name: Set up JDK 17 for asset preparation
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
       - name: Prepare Single Player assets
         if: inputs.singleplayer || github.ref == 'refs/heads/darkan-singleplayer'
         run: ./scripts/prepare-singleplayer-assets.sh
+
+      - name: Back to JDK 8 for the Pojav JAR build
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '8'
 
       - uses: gradle/gradle-build-action@v2
         with:
