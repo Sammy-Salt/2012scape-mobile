@@ -53,11 +53,11 @@ every feature is already complete.
 
   Target                      Direction
   --------------------------- ----------------------------------
--  Platform                    Android
--  Initial architecture        ARM64(only)
--  Game client                 Darkan, build 727
--  Initial connection target   Darkan development lobby
--  Base                        2009Scape Mobile / PojavLauncher
+-  Platform:                    Android
+-  Initial architecture:        ARM64(only)
+-  Game client:                 Darkan, build 727
+-  Initial connection target:   Darkan development lobby
+-  Base:                        2009Scape Mobile / PojavLauncher
 
 ## ⚖️ Disclaimer
 
