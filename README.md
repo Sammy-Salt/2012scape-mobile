@@ -1,4 +1,4 @@
-#<img width="1254" height="1254" alt="image" src="https://github.com/user-attachments/assets/107591e0-90b5-45fe-a258-a067bb794997" />
+<img width="1254" height="1254" alt="image" src="https://github.com/user-attachments/assets/107591e0-90b5-45fe-a258-a067bb794997" />
 
 
 ### Bringing the world of **Darkan/2012scape** to Android.
@@ -53,11 +53,11 @@ every feature is already complete.
 
   Target                      Direction
   --------------------------- ----------------------------------
-  Platform                    Android
-  Initial architecture        ARM64(only)
-  Game client                 Darkan, build 727
-  Initial connection target   Darkan development lobby
-  Base                        2009Scape Mobile / PojavLauncher
+-  Platform                    Android
+-  Initial architecture        ARM64(only)
+-  Game client                 Darkan, build 727
+-  Initial connection target   Darkan development lobby
+-  Base                        2009Scape Mobile / PojavLauncher
 
 ## ⚖️ Disclaimer
 
