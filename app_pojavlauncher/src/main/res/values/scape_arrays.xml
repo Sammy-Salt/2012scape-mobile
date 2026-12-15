@@ -94,4 +94,12 @@
         <item>default</item>
         <item>fast</item>
     </string-array>
+    <string-array name="scape_verify_entries">
+        <item>Java default</item>
+        <item>Skip class checks (faster start)</item>
+    </string-array>
+    <string-array name="scape_verify_values">
+        <item>default</item>
+        <item>skip</item>
+    </string-array>
 </resources>

@@ -84,6 +84,13 @@
             android:entries="@array/scape_jit_entries"
             android:entryValues="@array/scape_jit_values"
             android:defaultValue="default" />
+        <ListPreference
+            android:key="verifyMode"
+            android:title="Startup class checks"
+            android:summary="Experimental. Skipping Java's safety check of the game's own code can shorten loading a lot. Applies next time you start the game."
+            android:entries="@array/scape_verify_entries"
+            android:entryValues="@array/scape_verify_values"
+            android:defaultValue="default" />
         <androidx.preference.EditTextPreference
             android:key="javaArgs"
             android:singleLine="true"

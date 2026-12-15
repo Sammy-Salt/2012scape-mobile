@@ -62,7 +62,7 @@ for c in "$WORK"/compat/out/rs/compat/*.class; do
 done
 python3 "$ROOT/scripts/downgrade_jar.py" "$BUNDLE/world/world-server.jar" "$OUT/world-server.jar" "${ADDS[@]}"
 
-echo "==> Replacing the Ollama bot chat with built-in phrase lists"
+echo "==> Replacing the Ollama bot chat with built-in phrase lists, adding Java town dialogue, dropping the Kotlin compiler"
 # The bots only speak through a local LLM (Ollama), which a phone cannot run. scripts/server-patch holds a
 # drop-in class with the same API that picks lines from phrase lists instead; it replaces the original.
 mkdir -p "$WORK/patch"
@@ -84,6 +84,10 @@ with zipfile.ZipFile(jar) as zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED
         # drop the old class and its inner classes, but keep SimulatedPlayerOllamaSettings
         if n == OLD + ".class" or n.startswith(OLD + "$") or n in new:
             continue
+        # The embedded Kotlin compiler (~55 MB) is only used to run .plugin.kts scripts. The two scripts the
+        # world shipped are plain Java now (TownsfolkDialogue), and the server skips scripts if it is missing.
+        if n.startswith("org/jetbrains/kotlin/"):
+            continue
         zout.writestr(item, zin.read(n))
     for n, full in new.items():
         zout.write(full, n)
@@ -98,6 +102,8 @@ with zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED) as z:
     for top in ("data", "plugins"):
         for dirpath, _, files in os.walk(top):
             for name in files:
+                if name.endswith(".kts"):
+                    continue  # scripts were replaced by compiled Java plugins; the Kotlin compiler is not shipped
                 z.write(os.path.join(dirpath, name))
 PY
 )
