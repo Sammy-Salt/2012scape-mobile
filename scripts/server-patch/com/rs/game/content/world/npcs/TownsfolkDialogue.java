@@ -32,8 +32,31 @@ public final class TownsfolkDialogue {
             new Object[] { "Man", "Woman" }, new String[] { "Talk-to" }, e -> {
         int i = ThreadLocalRandom.current().nextInt(TEXT.length);
         Conversation c = new Conversation(e.getPlayer());
-        c.addPlayer(HeadE.HAPPY_TALKING, "Hello, how's it going?");
-        c.addNPC(e.getNPCId(), HEADS[i], TEXT[i]);
+        c.addPlayer(HeadE.HAPPY_TALKING, "Hello, how's it going?").addNPC(e.getNPCId(), HEADS[i], TEXT[i]);
+        e.getPlayer().startConversation(c);
+    });
+
+    private static final String[] GENERIC = {
+            "Hello there, adventurer.",
+            "Good to see a friendly face around here.",
+            "I'm afraid I don't have much to say right now.",
+            "Hmm? Oh, hello. Sorry, my mind was elsewhere.",
+            "Can't stop to chat for long, I'm rather busy.",
+            "Nice day for it, isn't it?",
+            "Keep your wits about you out there.",
+            "Hello. Is there something I can help you with?"
+    };
+
+    /**
+     * Fallback for every NPC that has a Talk-to option but no dialogue of its own anywhere in the server
+     * (many quest characters), so clicking them gives a short friendly reply instead of
+     * "Nothing interesting happens". NPCs with their own dialogue are matched first and never reach this.
+     */
+    public static NPCClickHandler talkToAnyone = new NPCClickHandler(
+            true, new Object[0], new String[] { "Talk-to" }, e -> {
+        Conversation c = new Conversation(e.getPlayer());
+        c.addPlayer(HeadE.HAPPY_TALKING, "Hello.").addNPC(e.getNPCId(), HeadE.CALM_TALK,
+                GENERIC[ThreadLocalRandom.current().nextInt(GENERIC.length)]);
         e.getPlayer().startConversation(c);
     });
 }

@@ -51,7 +51,6 @@ public final class ScapeSettings {
         if ("serial".equals(gc)) flags.add("-XX:+UseSerialGC");
         else if ("parallel".equals(gc)) flags.add("-XX:+UseParallelGC");
         if ("fast".equals(prefs(c).getString("jitMode", "default"))) flags.add("-XX:TieredStopAtLevel=1");
-        if ("skip".equals(prefs(c).getString("verifyMode", "default"))) flags.add("-XX:-BytecodeVerificationRemote");
         return flags;
     }
 

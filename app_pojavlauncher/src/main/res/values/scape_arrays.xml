@@ -29,12 +29,18 @@
         <item>30 FPS</item>
         <item>45 FPS</item>
         <item>60 FPS</item>
+        <item>90 FPS</item>
+        <item>120 FPS</item>
+        <item>Unlimited</item>
     </string-array>
     <string-array name="scape_fps_values">
         <item>20</item>
         <item>30</item>
         <item>45</item>
         <item>60</item>
+        <item>90</item>
+        <item>120</item>
+        <item>240</item>
     </string-array>
     <string-array name="scape_bots_entries">
         <item>Normal (all bots)</item>
@@ -93,13 +99,5 @@
     <string-array name="scape_jit_values">
         <item>default</item>
         <item>fast</item>
-    </string-array>
-    <string-array name="scape_verify_entries">
-        <item>Java default</item>
-        <item>Skip class checks (faster start)</item>
-    </string-array>
-    <string-array name="scape_verify_values">
-        <item>default</item>
-        <item>skip</item>
     </string-array>
 </resources>

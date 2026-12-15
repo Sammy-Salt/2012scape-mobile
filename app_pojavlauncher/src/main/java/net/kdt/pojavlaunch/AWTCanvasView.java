@@ -86,7 +86,7 @@ public class AWTCanvasView extends TextureView implements TextureView.SurfaceTex
         int sleepNanos;
         final int[] rgbArray = new int[AWT_CANVAS_WIDTH * AWT_CANVAS_HEIGHT]; // reused for every frame
         // define the frame rate limit
-        final long frameTimeNanos = (long)(NANOS / Math.max(5, Math.min(120, fpsCap)));
+        final long frameTimeNanos = (long)(NANOS / Math.max(5, Math.min(240, fpsCap)));
         long frameDuration;
         long lastDrawNanos = 0;
 
