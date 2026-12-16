@@ -25,6 +25,7 @@ public final class SPMain {
         } catch (Throwable t) {
             System.out.println("[SPMain] could not install mouse button fix: " + t);
         }
+        Profiler.startIfRequested();
         Thread fill = new Thread(new Runnable() {
             public void run() {
                 int lastW = -1, lastH = -1;

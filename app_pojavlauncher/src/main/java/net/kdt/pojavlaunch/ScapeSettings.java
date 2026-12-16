@@ -38,6 +38,7 @@ public final class ScapeSettings {
         return intPref(c, "renderRes", 1200);
     }
 
+    public static boolean profile(Context c) { return prefs(c).getBoolean("profileGame", false); }
     public static boolean showStats(Context c) { return prefs(c).getBoolean("showStats", false); }
     public static int fpsCap(Context c) { return intPref(c, "fpsCap", 60); }
     public static int botPercent(Context c) { return intPref(c, "botCount", 100); }
