@@ -52,7 +52,14 @@ public final class ScapeSettings {
         String gc = prefs(c).getString("gcMode", "default");
         if ("serial".equals(gc)) flags.add("-XX:+UseSerialGC");
         else if ("parallel".equals(gc)) flags.add("-XX:+UseParallelGC");
-        if ("fast".equals(prefs(c).getString("jitMode", "default"))) flags.add("-XX:TieredStopAtLevel=1");
+        String jit = prefs(c).getString("jitMode", "default");
+        if ("fast".equals(jit)) flags.add("-XX:TieredStopAtLevel=1");
+        if ("steady".equals(jit)) {
+            // Stops the optimizer from betting on code paths it has only seen so far; it then does not have to
+            // throw its work away (and run slow code while rebuilding it) every time the scene changes.
+            flags.add("-XX:PerMethodTrapLimit=0");
+            flags.add("-XX:PerBytecodeTrapLimit=0");
+        }
         return flags;
     }
 

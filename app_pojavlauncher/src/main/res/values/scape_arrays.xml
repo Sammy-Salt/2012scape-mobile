@@ -97,9 +97,11 @@
     <string-array name="scape_jit_entries">
         <item>Java default</item>
         <item>Fast start (simple compiler only)</item>
+        <item>Steady (fewer re-optimizations, experimental)</item>
     </string-array>
     <string-array name="scape_jit_values">
         <item>default</item>
         <item>fast</item>
+        <item>steady</item>
     </string-array>
 </resources>
