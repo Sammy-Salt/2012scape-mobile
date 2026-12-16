@@ -44,7 +44,7 @@ public final class MatchException extends RuntimeException {
     }
 }
 JAVA
-cp "$ROOT/scripts/compat/rs/compat/SPMain.java" "$WORK/compat/src/rs/compat/"
+cp "$ROOT/scripts/compat/rs/compat/SPMain.java" "$ROOT/scripts/compat/rs/compat/Profiler.java" "$WORK/compat/src/rs/compat/"
 javac -source 8 -target 8 -nowarn -d "$WORK/compat/out" "$WORK/compat/src/rs/compat/"*.java
 
 echo "==> Lowering the jars to Java 17"
