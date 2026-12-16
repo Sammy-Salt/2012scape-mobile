@@ -2,12 +2,37 @@
 #include <assert.h>
 #include <string.h>
 #include <stdio.h>
+#include <pthread.h>
 
 static JavaVM* dalvikJavaVMPtr;
 
 static JavaVM* runtimeJavaVMPtr;
-static JNIEnv* runtimeJNIEnvPtr_GRAPHICS;
-static JNIEnv* runtimeJNIEnvPtr_INPUT;
+// A JNIEnv* is only valid on the thread that got it, so these are per-thread. (They used to be shared by all
+// threads, which breaks as soon as the render thread is replaced, e.g. after the app is paused and resumed.)
+static __thread JNIEnv* runtimeJNIEnvPtr_GRAPHICS;
+static __thread JNIEnv* runtimeJNIEnvPtr_INPUT;
+
+// Threads attached to the game's JVM by this file are detached again when they exit.
+static pthread_key_t detachKey;
+static pthread_once_t detachKeyOnce = PTHREAD_ONCE_INIT;
+static void detach_runtime_thread(void* unused) {
+    if (runtimeJavaVMPtr != NULL) (*runtimeJavaVMPtr)->DetachCurrentThread(runtimeJavaVMPtr);
+}
+static void make_detach_key(void) { pthread_key_create(&detachKey, detach_runtime_thread); }
+static void attach_runtime_thread(JNIEnv** out) {
+    if ((*runtimeJavaVMPtr)->AttachCurrentThread(runtimeJavaVMPtr, out, NULL) == JNI_OK) {
+        pthread_once(&detachKeyOnce, make_detach_key);
+        pthread_setspecific(detachKey, (void*) 1);
+    }
+}
+
+// Classes are cached across threads, so keep global references, not per-thread local ones.
+static jclass globalClass(JNIEnv* e, jclass local) {
+    if (local == NULL) return NULL;
+    jclass g = (jclass) (*e)->NewGlobalRef(e, local);
+    (*e)->DeleteLocalRef(e, local);
+    return g;
+}
 jclass class_CTCScreen;
 jmethodID method_GetRGB;
 
@@ -55,15 +80,15 @@ JNIEXPORT void JNICALL Java_net_kdt_pojavlaunch_AWTInputBridge_nativeSendData(JN
         if (runtimeJavaVMPtr == NULL) {
             return;
         } else {
-            (*runtimeJavaVMPtr)->AttachCurrentThread(runtimeJavaVMPtr, &runtimeJNIEnvPtr_INPUT, NULL);
+            attach_runtime_thread(&runtimeJNIEnvPtr_INPUT);
         }
     }
 
     if (method_ReceiveInput == NULL) {
-        class_CTCAndroidInput = (*runtimeJNIEnvPtr_INPUT)->FindClass(runtimeJNIEnvPtr_INPUT, "net/java/openjdk/cacio/ctc/CTCAndroidInput");
+        class_CTCAndroidInput = globalClass(runtimeJNIEnvPtr_INPUT, (*runtimeJNIEnvPtr_INPUT)->FindClass(runtimeJNIEnvPtr_INPUT, "net/java/openjdk/cacio/ctc/CTCAndroidInput"));
         if ((*runtimeJNIEnvPtr_INPUT)->ExceptionCheck(runtimeJNIEnvPtr_INPUT) == JNI_TRUE) {
             (*runtimeJNIEnvPtr_INPUT)->ExceptionClear(runtimeJNIEnvPtr_INPUT);
-            class_CTCAndroidInput = (*runtimeJNIEnvPtr_INPUT)->FindClass(runtimeJNIEnvPtr_INPUT, "com/github/caciocavallosilano/cacio/ctc/CTCAndroidInput");
+            class_CTCAndroidInput = globalClass(runtimeJNIEnvPtr_INPUT, (*runtimeJNIEnvPtr_INPUT)->FindClass(runtimeJNIEnvPtr_INPUT, "com/github/caciocavallosilano/cacio/ctc/CTCAndroidInput"));
         }
         assert(class_CTCAndroidInput != NULL);
         method_ReceiveInput = (*runtimeJNIEnvPtr_INPUT)->GetStaticMethodID(runtimeJNIEnvPtr_INPUT, class_CTCAndroidInput, "receiveData", "(IIIII)V");
@@ -87,22 +112,24 @@ JNIEXPORT jint JNICALL Java_net_kdt_pojavlaunch_utils_JREUtils_renderAWTScreenFr
         if (runtimeJavaVMPtr == NULL) {
             return 0;
         } else {
-            (*runtimeJavaVMPtr)->AttachCurrentThread(runtimeJavaVMPtr, &runtimeJNIEnvPtr_GRAPHICS, NULL);
+            attach_runtime_thread(&runtimeJNIEnvPtr_GRAPHICS);
         }
     }
     JNIEnv* jre = runtimeJNIEnvPtr_GRAPHICS;
+    if (jre == NULL) return 0;
 
     if (method_GetRGB == NULL) {
-        class_CTCScreen = (*jre)->FindClass(jre, "net/java/openjdk/cacio/ctc/CTCScreen");
+        class_CTCScreen = globalClass(jre, (*jre)->FindClass(jre, "net/java/openjdk/cacio/ctc/CTCScreen"));
         if ((*jre)->ExceptionCheck(jre) == JNI_TRUE) {
             (*jre)->ExceptionClear(jre);
-            class_CTCScreen = (*jre)->FindClass(jre, "com/github/caciocavallosilano/cacio/ctc/CTCScreen");
+            class_CTCScreen = globalClass(jre, (*jre)->FindClass(jre, "com/github/caciocavallosilano/cacio/ctc/CTCScreen"));
         }
         assert(class_CTCScreen != NULL);
         method_GetRGB = (*jre)->GetStaticMethodID(jre, class_CTCScreen, "getCurrentScreenRGB", "()[I");
         assert(method_GetRGB != NULL);
     }
     jintArray jreRgbArray = (jintArray) (*jre)->CallStaticObjectMethod(jre, class_CTCScreen, method_GetRGB);
+    if ((*jre)->ExceptionCheck(jre) == JNI_TRUE) (*jre)->ExceptionClear(jre);
     if (jreRgbArray == NULL) {
         return 0;
     }
@@ -198,7 +225,7 @@ JNIEXPORT void JNICALL Java_net_kdt_pojavlaunch_AWTInputBridge_nativeClipboardRe
         if (runtimeJavaVMPtr == NULL) {
             return;
         } else {
-            (*runtimeJavaVMPtr)->AttachCurrentThread(runtimeJavaVMPtr, &runtimeJNIEnvPtr_INPUT, NULL);
+            attach_runtime_thread(&runtimeJNIEnvPtr_INPUT);
         }
     }
     const char* dataChars = clipboardData != NULL ? (*env)->GetStringUTFChars(env, clipboardData, NULL) : NULL;
@@ -216,15 +243,15 @@ Java_net_kdt_pojavlaunch_AWTInputBridge_nativeMoveWindow(JNIEnv *env, jclass cla
         if (runtimeJavaVMPtr == NULL) {
             return;
         } else {
-            (*runtimeJavaVMPtr)->AttachCurrentThread(runtimeJavaVMPtr, &runtimeJNIEnvPtr_INPUT, NULL);
+            attach_runtime_thread(&runtimeJNIEnvPtr_INPUT);
         }
     }
     if(field_y == NULL) {
-        class_Frame = (*runtimeJNIEnvPtr_INPUT)->FindClass(runtimeJNIEnvPtr_INPUT, "java/awt/Frame");
+        class_Frame = globalClass(runtimeJNIEnvPtr_INPUT, (*runtimeJNIEnvPtr_INPUT)->FindClass(runtimeJNIEnvPtr_INPUT, "java/awt/Frame"));
         method_GetFrames = (*runtimeJNIEnvPtr_INPUT)->GetStaticMethodID(runtimeJNIEnvPtr_INPUT, class_Frame, "getFrames", "()[Ljava/awt/Frame;");
         method_GetBounds = (*runtimeJNIEnvPtr_INPUT)->GetMethodID(runtimeJNIEnvPtr_INPUT, class_Frame, "getBounds", "(Ljava/awt/Rectangle;)Ljava/awt/Rectangle;");
         method_SetBounds = (*runtimeJNIEnvPtr_INPUT)->GetMethodID(runtimeJNIEnvPtr_INPUT, class_Frame, "setBounds", "(Ljava/awt/Rectangle;)V");
-        class_Rectangle = (*runtimeJNIEnvPtr_INPUT)->FindClass(runtimeJNIEnvPtr_INPUT, "java/awt/Rectangle");
+        class_Rectangle = globalClass(runtimeJNIEnvPtr_INPUT, (*runtimeJNIEnvPtr_INPUT)->FindClass(runtimeJNIEnvPtr_INPUT, "java/awt/Rectangle"));
         constructor_Rectangle = (*runtimeJNIEnvPtr_INPUT)->GetMethodID(runtimeJNIEnvPtr_INPUT, class_Rectangle, "<init>", "()V");
         field_x = (*runtimeJNIEnvPtr_INPUT)->GetFieldID(runtimeJNIEnvPtr_INPUT, class_Rectangle, "x", "I");
         field_y = (*runtimeJNIEnvPtr_INPUT)->GetFieldID(runtimeJNIEnvPtr_INPUT, class_Rectangle, "y", "I");

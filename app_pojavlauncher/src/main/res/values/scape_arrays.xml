@@ -13,12 +13,14 @@
         <item>high</item>
     </string-array>
     <string-array name="scape_res_entries">
+        <item>Smallest (800 wide, fastest)</item>
         <item>Low (960 wide)</item>
         <item>Medium (1080 wide)</item>
         <item>High (1200 wide)</item>
         <item>Native (your screen, up to 1920)</item>
     </string-array>
     <string-array name="scape_res_values">
+        <item>800</item>
         <item>960</item>
         <item>1080</item>
         <item>1200</item>
@@ -31,7 +33,7 @@
         <item>60 FPS</item>
         <item>90 FPS</item>
         <item>120 FPS</item>
-        <item>Unlimited</item>
+        <item>240 FPS (highest)</item>
     </string-array>
     <string-array name="scape_fps_values">
         <item>20</item>

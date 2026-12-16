@@ -106,6 +106,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
         AWTCanvasView.configureForDisplay(getResources().getDisplayMetrics().widthPixels, getResources().getDisplayMetrics().heightPixels,
                 ScapeSettings.renderWidth(this));
         AWTCanvasView.fpsCap = ScapeSettings.fpsCap(this);
+        AWTCanvasView.showStats = ScapeSettings.showStats(this);
         if (mSinglePlayer) {
             // The game window fills the whole virtual screen (SPMain pushes the title bar
             // off-screen), and the client resizes itself to fit, so use the phone's own shape.

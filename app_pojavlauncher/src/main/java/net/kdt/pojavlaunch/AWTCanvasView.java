@@ -34,8 +34,13 @@ public class AWTCanvasView extends TextureView implements TextureView.SurfaceTex
         AWT_CANVAS_HEIGHT = Math.max(480, (int) Math.round((double) cw * h / w) & ~1);
     }
     private static final double NANOS = 1000000000.0;
-    private boolean mIsDestroyed = false;
-    private final LinkedList<Long> mTimes = new LinkedList<Long>(){{add(System.nanoTime());}};
+    private volatile boolean mIsDestroyed = false;
+    /** Bumped every time a render thread starts, so an older thread can tell it has been replaced and exit. */
+    private volatile int mSession = 0;
+    private Thread mRenderThread;
+
+    /** Optional on-screen performance numbers (Settings > Advanced). Off unless the user turns it on. */
+    public static volatile boolean showStats = false;
 
     public AWTCanvasView(Context ctx) {
         this(ctx, null);
@@ -51,12 +56,20 @@ public class AWTCanvasView extends TextureView implements TextureView.SurfaceTex
     public void onSurfaceTextureAvailable(SurfaceTexture texture, int w, int h) {
         getSurfaceTexture().setDefaultBufferSize(AWT_CANVAS_WIDTH, AWT_CANVAS_HEIGHT);
         mIsDestroyed = false;
-        new Thread(this, "AndroidAWTRenderer").start();
+        // Only one render thread may exist: retire the previous one before starting the next.
+        final int session = ++mSession;
+        Thread old = mRenderThread;
+        if (old != null) old.interrupt();
+        Thread t = new Thread(() -> runSession(session), "AndroidAWTRenderer");
+        mRenderThread = t;
+        t.start();
     }
 
     @Override
     public boolean onSurfaceTextureDestroyed(SurfaceTexture texture) {
         mIsDestroyed = true;
+        Thread t = mRenderThread;
+        if (t != null) t.interrupt();
         return true;
     }
 
@@ -67,11 +80,13 @@ public class AWTCanvasView extends TextureView implements TextureView.SurfaceTex
 
     @Override
     public void onSurfaceTextureUpdated(SurfaceTexture texture) {
-        getSurfaceTexture().setDefaultBufferSize(AWT_CANVAS_WIDTH, AWT_CANVAS_HEIGHT);
+        // Nothing to do. (The buffer size used to be reset here on every single frame.)
     }
 
     @Override
-    public void run() {
+    public void run() { runSession(mSession); }
+
+    private void runSession(final int session) {
         Canvas canvas;
         Surface surface = new Surface(getSurfaceTexture());
         Bitmap rgbArrayBitmap = Bitmap.createBitmap(AWT_CANVAS_WIDTH, AWT_CANVAS_HEIGHT, Bitmap.Config.ARGB_8888);
@@ -79,50 +94,83 @@ public class AWTCanvasView extends TextureView implements TextureView.SurfaceTex
         paint.setAntiAlias(false);
         paint.setDither(false);
         paint.setFilterBitmap(false);
-        long frameEndNanos;
-        long frameStartNanos;
-        long sleepTime;
-        long sleepMillis;
-        int sleepNanos;
+        Paint textPaint = new Paint();
+        textPaint.setColor(Color.YELLOW);
+        textPaint.setTextSize(Math.max(14f, AWT_CANVAS_WIDTH / 55f));
+        textPaint.setShadowLayer(3f, 1f, 1f, Color.BLACK);
         final int[] rgbArray = new int[AWT_CANVAS_WIDTH * AWT_CANVAS_HEIGHT]; // reused for every frame
-        // define the frame rate limit
         final long frameTimeNanos = (long)(NANOS / Math.max(5, Math.min(240, fpsCap)));
-        long frameDuration;
         long lastDrawNanos = 0;
+        long nextDeadline = System.nanoTime();
+
+        // performance counters (only used when showStats is on)
+        long statStart = System.nanoTime(), jniNs = 0, blitNs = 0;
+        int polls = 0, newFrames = 0;
+        String statLine = null;
 
         try {
-            while (!mIsDestroyed && surface.isValid()) {
-                frameStartNanos = System.nanoTime();
+            while (!mIsDestroyed && mSession == session && surface.isValid()) {
+                long frameStartNanos = System.nanoTime();
                 int state = JREUtils.renderAWTScreenFrame(rgbArray);
+                long afterJni = System.nanoTime();
+                polls++;
+                jniNs += afterJni - frameStartNanos;
+                if (state == 2) newFrames++;
                 // Menus and idle moments leave the picture unchanged: skip the redraw. The view keeps its last
                 // image, but repaint now and then anyway in case the surface lost it.
                 if (state == 2 || (state == 1 && frameStartNanos - lastDrawNanos > 1_000_000_000L)) {
-                    canvas = surface.lockCanvas(null);
-                    rgbArrayBitmap.setPixels(rgbArray, 0, AWT_CANVAS_WIDTH, 0, 0, AWT_CANVAS_WIDTH, AWT_CANVAS_HEIGHT);
-                    canvas.drawBitmap(rgbArrayBitmap, 0, 0, paint);
-                    surface.unlockCanvasAndPost(canvas);
-                    lastDrawNanos = frameStartNanos;
+                    canvas = null;
+                    try {
+                        canvas = surface.lockCanvas(null);
+                        if (canvas != null) {
+                            rgbArrayBitmap.setPixels(rgbArray, 0, AWT_CANVAS_WIDTH, 0, 0, AWT_CANVAS_WIDTH, AWT_CANVAS_HEIGHT);
+                            canvas.drawBitmap(rgbArrayBitmap, 0, 0, paint);
+                            if (showStats && statLine != null) {
+                                canvas.drawText(statLine, 12f, textPaint.getTextSize() + 6f, textPaint);
+                            }
+                            lastDrawNanos = frameStartNanos;
+                        }
+                    } catch (IllegalArgumentException | IllegalStateException e) {
+                        // The surface went away between the check and the lock (normal when the app is paused).
+                        if (!mIsDestroyed && mSession == session) throw e;
+                    } finally {
+                        if (canvas != null) {
+                            try { surface.unlockCanvasAndPost(canvas); } catch (IllegalArgumentException | IllegalStateException ignored) { }
+                        }
+                    }
+                    blitNs += System.nanoTime() - afterJni;
                 }
 
-                // frame rate limiting
-                frameEndNanos = System.nanoTime();
-                frameDuration = frameEndNanos - frameStartNanos;
-                if (frameDuration < frameTimeNanos) {
-                    sleepTime = frameTimeNanos - frameDuration;
-                    sleepMillis = sleepTime / 1000000;
-                    sleepNanos = (int)(sleepTime - sleepMillis * 1000000);
+                long now = System.nanoTime();
+                if (showStats && now - statStart >= 3_000_000_000L) {
+                    double secs = (now - statStart) / NANOS;
+                    statLine = String.format(Locale.US, "game %.0f fps | bridge %.1f ms | blit %.1f ms | %dx%d",
+                            newFrames / secs, jniNs / 1e6 / Math.max(1, polls),
+                            blitNs / 1e6 / Math.max(1, newFrames), AWT_CANVAS_WIDTH, AWT_CANVAS_HEIGHT);
+                    Logger.appendToLog("[perf] " + statLine);
+                    statStart = now; jniNs = 0; blitNs = 0; polls = 0; newFrames = 0;
+                }
+
+                // frame rate limiting: keep a steady schedule instead of "sleep for whatever is left", so the
+                // time the work takes does not shift the rhythm from frame to frame
+                nextDeadline += frameTimeNanos;
+                long sleepTime = nextDeadline - now;
+                if (sleepTime > 0) {
                     try {
-                        Thread.sleep(sleepMillis, sleepNanos);
+                        Thread.sleep(sleepTime / 1000000, (int) (sleepTime % 1000000));
                     } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
+                        // woken up because the surface changed; the loop condition decides what happens next
                     }
+                } else if (sleepTime < -4 * frameTimeNanos) {
+                    nextDeadline = now; // fell far behind (a stall): do not burst to catch up
                 }
             }
         } catch (Throwable throwable) {
-            Tools.showError(getContext(), throwable);
+            if (!mIsDestroyed && mSession == session) Tools.showError(getContext(), throwable);
+        } finally {
+            rgbArrayBitmap.recycle();
+            surface.release();
         }
-        rgbArrayBitmap.recycle();
-        surface.release();
     }
 
     /** Make the view fit the proper aspect ratio of the surface */

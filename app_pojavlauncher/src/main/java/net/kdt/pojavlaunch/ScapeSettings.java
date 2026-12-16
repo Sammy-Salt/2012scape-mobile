@@ -38,6 +38,7 @@ public final class ScapeSettings {
         return intPref(c, "renderRes", 1200);
     }
 
+    public static boolean showStats(Context c) { return prefs(c).getBoolean("showStats", false); }
     public static int fpsCap(Context c) { return intPref(c, "fpsCap", 60); }
     public static int botPercent(Context c) { return intPref(c, "botCount", 100); }
     public static float hudScale(Context c) { return intPref(c, "hudSize", 100) / 100f; }
@@ -85,7 +86,7 @@ public final class ScapeSettings {
                     if (regions != null) {
                         for (int i = 0; i < regions.length(); i++) {
                             JSONObject r = regions.getJSONObject(i);
-                            if (r.has("count")) r.put("count", Math.max(1, r.getInt("count") * pct / 100));
+                            if (r.has("count")) r.put("count", r.getInt("count") * pct / 100);
                         }
                     }
                 }
