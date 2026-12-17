@@ -106,7 +106,7 @@ public class AWTCanvasView extends TextureView implements TextureView.SurfaceTex
         // performance counters (only used when showStats is on)
         long statStart = System.nanoTime(), jniNs = 0, blitNs = 0;
         int polls = 0, newFrames = 0;
-        String statLine = null;
+        String statLine = null, statLine2 = null;
 
         try {
             while (!mIsDestroyed && mSession == session && surface.isValid()) {

@@ -3,6 +3,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <pthread.h>
+#include <stdlib.h>
 
 static JavaVM* dalvikJavaVMPtr;
 
@@ -11,11 +12,18 @@ static JavaVM* runtimeJavaVMPtr;
 // threads, which breaks as soon as the render thread is replaced, e.g. after the app is paused and resumed.)
 static __thread JNIEnv* runtimeJNIEnvPtr_GRAPHICS;
 static __thread JNIEnv* runtimeJNIEnvPtr_INPUT;
+// Reused per-thread scratch space; never nest JNI critical sections across ART and HotSpot.
+static __thread jint* screenSrcScratch;
+static __thread jint* screenDstScratch;
+static __thread jsize screenScratchCapacity;
 
 // Threads attached to the game's JVM by this file are detached again when they exit.
 static pthread_key_t detachKey;
 static pthread_once_t detachKeyOnce = PTHREAD_ONCE_INIT;
 static void detach_runtime_thread(void* unused) {
+    free(screenSrcScratch); screenSrcScratch = NULL;
+    free(screenDstScratch); screenDstScratch = NULL;
+    screenScratchCapacity = 0;
     if (runtimeJavaVMPtr != NULL) (*runtimeJavaVMPtr)->DetachCurrentThread(runtimeJavaVMPtr);
 }
 static void make_detach_key(void) { pthread_key_create(&detachKey, detach_runtime_thread); }
@@ -139,18 +147,32 @@ JNIEXPORT jint JNICALL Java_net_kdt_pojavlaunch_utils_JREUtils_renderAWTScreenFr
     jsize n = srcLen < dstLen ? srcLen : dstLen;
 
     jint result = 1;
-    // Critical access hands out the arrays' own memory, so there is no copy beyond the one memcpy below.
-    jint* src = (jint*) (*jre)->GetPrimitiveArrayCritical(jre, jreRgbArray, NULL);
-    if (src != NULL) {
-        jint* dst = (jint*) (*env)->GetPrimitiveArrayCritical(env, dest, NULL);
-        if (dst != NULL) {
-            if (memcmp(dst, src, (size_t) n * sizeof(jint)) != 0) {
-                memcpy(dst, src, (size_t) n * sizeof(jint));
-                result = 2;
-            }
-            (*env)->ReleasePrimitiveArrayCritical(env, dest, dst, 0);
+    if (n > screenScratchCapacity) {
+        jint* newSrc = (jint*) realloc(screenSrcScratch, (size_t) n * sizeof(jint));
+        if (newSrc == NULL) { (*jre)->DeleteLocalRef(jre, jreRgbArray); return 0; }
+        screenSrcScratch = newSrc;
+        jint* newDst = (jint*) realloc(screenDstScratch, (size_t) n * sizeof(jint));
+        if (newDst == NULL) { (*jre)->DeleteLocalRef(jre, jreRgbArray); return 0; }
+        screenDstScratch = newDst;
+        screenScratchCapacity = n;
+    }
+    // Region calls are safe here: no VM's critical array pointer is held while entering the other VM.
+    if (n > 0) {
+        (*jre)->GetIntArrayRegion(jre, jreRgbArray, 0, n, screenSrcScratch);
+        if ((*jre)->ExceptionCheck(jre)) {
+            (*jre)->ExceptionClear(jre); (*jre)->DeleteLocalRef(jre, jreRgbArray); return 0;
         }
-        (*jre)->ReleasePrimitiveArrayCritical(jre, jreRgbArray, src, JNI_ABORT);
+        (*env)->GetIntArrayRegion(env, dest, 0, n, screenDstScratch);
+        if ((*env)->ExceptionCheck(env)) {
+            (*env)->ExceptionClear(env); (*jre)->DeleteLocalRef(jre, jreRgbArray); return 0;
+        }
+        if (memcmp(screenDstScratch, screenSrcScratch, (size_t) n * sizeof(jint)) != 0) {
+            (*env)->SetIntArrayRegion(env, dest, 0, n, screenSrcScratch);
+            if ((*env)->ExceptionCheck(env)) {
+                (*env)->ExceptionClear(env); (*jre)->DeleteLocalRef(jre, jreRgbArray); return 0;
+            }
+            result = 2;
+        }
     }
     (*jre)->DeleteLocalRef(jre, jreRgbArray);
     return result;
