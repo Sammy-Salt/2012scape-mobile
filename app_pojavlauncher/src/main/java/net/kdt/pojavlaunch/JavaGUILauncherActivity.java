@@ -359,8 +359,10 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
     }
 
     public void placeMouseAt(float x, float y) {
-        mMousePointerImageView.setX(x);
-        mMousePointerImageView.setY(y);
+        float maxX = Math.max(0f, currentDisplayMetrics.widthPixels - mMousePointerImageView.getWidth());
+        float maxY = Math.max(0f, currentDisplayMetrics.heightPixels - mMousePointerImageView.getHeight());
+        mMousePointerImageView.setX(Math.max(0f, Math.min(maxX, x)));
+        mMousePointerImageView.setY(Math.max(0f, Math.min(maxY, y)));
     }
 
     private void clearRC(){
@@ -471,11 +473,12 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
         mTextureView.getLocationOnScreen(viewLocation);
         float localX = event.getRawX() - viewLocation[0];
         float localY = event.getRawY() - viewLocation[1];
-        localX = androidx.core.math.MathUtils.clamp(localX, 0f, mTextureView.getWidth());
-        localY = androidx.core.math.MathUtils.clamp(localY, 0f, mTextureView.getHeight());
+        float[] rect = gameContentRect(mTextureView.getWidth(), mTextureView.getHeight());
+        localX = androidx.core.math.MathUtils.clamp(localX, rect[0], rect[0] + rect[2]);
+        localY = androidx.core.math.MathUtils.clamp(localY, rect[1], rect[1] + rect[3]);
 
-        final int cx = Math.round(localX * AWTCanvasView.AWT_CANVAS_WIDTH / (float) mTextureView.getWidth());
-        final int cy = Math.round(localY * AWTCanvasView.AWT_CANVAS_HEIGHT / (float) mTextureView.getHeight());
+        final int cx = Math.round((localX - rect[0]) * AWTCanvasView.AWT_CANVAS_WIDTH / rect[2]);
+        final int cy = Math.round((localY - rect[1]) * AWTCanvasView.AWT_CANVAS_HEIGHT / rect[3]);
         if (mSinglePlayer && logTap) {
             Logger.appendToLog("[TouchTap] raw=" + event.getRawX() + "," + event.getRawY()
                     + " viewScreen=" + viewLocation[0] + "," + viewLocation[1]
@@ -488,16 +491,31 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
 
     @SuppressWarnings("SuspiciousNameCombination")
     void sendScaledMousePosition(float x, float y){
-        // Clamp positions to the borders of the usable view, then scale them
-        x = androidx.core.math.MathUtils.clamp(x, mTextureView.getX(), mTextureView.getX() + mTextureView.getWidth());
-        y = androidx.core.math.MathUtils.clamp(y, mTextureView.getY(), mTextureView.getY() + mTextureView.getHeight());
+        float[] rect = gameContentRect(mTextureView.getWidth(), mTextureView.getHeight());
+        float left = mTextureView.getX() + rect[0];
+        float top = mTextureView.getY() + rect[1];
+        x = androidx.core.math.MathUtils.clamp(x, left, left + rect[2]);
+        y = androidx.core.math.MathUtils.clamp(y, top, top + rect[3]);
 
-        final int cx = (int) MathUtils.map(x, mTextureView.getX(), mTextureView.getX() + mTextureView.getWidth(), 0, AWTCanvasView.AWT_CANVAS_WIDTH);
-        final int cy = (int) MathUtils.map(y, mTextureView.getY(), mTextureView.getY() + mTextureView.getHeight(), 0, AWTCanvasView.AWT_CANVAS_HEIGHT);
+        final int cx = (int) MathUtils.map(x, left, left + rect[2], 0, AWTCanvasView.AWT_CANVAS_WIDTH);
+        final int cy = (int) MathUtils.map(y, top, top + rect[3], 0, AWTCanvasView.AWT_CANVAS_HEIGHT);
         if (mSinglePlayer && posLogCount++ < 40)
             Logger.appendToLog("[Touch] game pos " + cx + "," + cy + " (view " + mTextureView.getWidth() + "x" + mTextureView.getHeight()
                     + " at " + mTextureView.getX() + "," + mTextureView.getY() + ", screen " + AWTCanvasView.AWT_CANVAS_WIDTH + "x" + AWTCanvasView.AWT_CANVAS_HEIGHT + ")");
         AWTInputBridge.sendMousePos(cx, cy);
+    }
+
+    /** Returns the displayed game rectangle inside the full GLES view: left, top, width, height. */
+    private static float[] gameContentRect(int viewWidth, int viewHeight) {
+        if (viewWidth <= 0 || viewHeight <= 0) return new float[]{0f, 0f, 1f, 1f};
+        long gameAspectNumerator = (long) AWTCanvasView.AWT_CANVAS_WIDTH * viewHeight;
+        long viewAspectNumerator = (long) viewWidth * AWTCanvasView.AWT_CANVAS_HEIGHT;
+        if (gameAspectNumerator > viewAspectNumerator) {
+            float contentHeight = viewWidth * (float) AWTCanvasView.AWT_CANVAS_HEIGHT / AWTCanvasView.AWT_CANVAS_WIDTH;
+            return new float[]{0f, (viewHeight - contentHeight) / 2f, viewWidth, contentHeight};
+        }
+        float contentWidth = viewHeight * (float) AWTCanvasView.AWT_CANVAS_WIDTH / AWTCanvasView.AWT_CANVAS_HEIGHT;
+        return new float[]{(viewWidth - contentWidth) / 2f, 0f, contentWidth, viewHeight};
     }
 
     public void openLogOutput(View v) {

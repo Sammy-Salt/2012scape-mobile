@@ -77,8 +77,10 @@ public final class GLESCanvasView extends GLSurfaceView implements GLSurfaceView
         GLES20.glGenTextures(1, ids, 0);
         texture = ids[0];
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture);
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_NEAREST);
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_NEAREST);
+        // Linear filtering avoids the severe blockiness caused by enlarging the virtual
+        // 1200px frame to a modern phone display. The game itself remains pixel-faithful.
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
         GLES20.glClearColor(0f, 0f, 0f, 1f);
@@ -88,7 +90,29 @@ public final class GLESCanvasView extends GLSurfaceView implements GLSurfaceView
 
     @Override
     public void onSurfaceChanged(GL10 gl, int width, int height) {
-        GLES20.glViewport(0, 0, width, height);
+        int gameWidth = Math.max(1, AWTCanvasView.AWT_CANVAS_WIDTH);
+        int gameHeight = Math.max(1, AWTCanvasView.AWT_CANVAS_HEIGHT);
+        long gameAspectNumerator = (long) gameWidth * height;
+        long surfaceAspectNumerator = (long) width * gameHeight;
+        int viewportWidth;
+        int viewportHeight;
+        int viewportLeft;
+        int viewportBottom;
+        if (gameAspectNumerator > surfaceAspectNumerator) {
+            // Game is wider: fit to width and add top/bottom black bars.
+            viewportWidth = width;
+            viewportHeight = Math.max(1, (int) ((long) width * gameHeight / gameWidth));
+            viewportLeft = 0;
+            viewportBottom = (height - viewportHeight) / 2;
+        } else {
+            // Game is taller: fit to height and add left/right black bars.
+            viewportHeight = height;
+            viewportWidth = Math.max(1, (int) ((long) height * gameWidth / gameHeight));
+            viewportLeft = (width - viewportWidth) / 2;
+            viewportBottom = 0;
+        }
+        GLES20.glViewport(viewportLeft, viewportBottom, viewportWidth, viewportHeight);
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
     }
 
     @Override
@@ -132,7 +156,8 @@ public final class GLESCanvasView extends GLSurfaceView implements GLSurfaceView
         }
         int state = JREUtils.renderAWTScreenFrame(rgbArray);
         if (state == 2 || !hasFrame) {
-            uploadBuffer.asIntBuffer().put(rgbArray).position(0);
+            uploadBuffer.asIntBuffer().put(rgbArray);
+            uploadBuffer.position(0);
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture);
             GLES20.glTexSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, width, height,
                     GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, uploadBuffer);
