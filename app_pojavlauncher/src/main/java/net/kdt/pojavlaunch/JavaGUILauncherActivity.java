@@ -50,7 +50,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
     private boolean mSinglePlayer;
     private int posLogCount = 0;
 
-    private AWTCanvasView mTextureView;
+    private GLESCanvasView mTextureView;
     private LoggerView mLoggerView;
     private TouchCharInput mTouchCharInput;
 
