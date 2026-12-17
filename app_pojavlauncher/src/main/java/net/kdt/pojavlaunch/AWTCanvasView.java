@@ -2,6 +2,7 @@ package net.kdt.pojavlaunch;
 
 import android.content.*;
 import android.graphics.*;
+import android.os.Debug;
 import android.text.*;
 import android.util.*;
 import android.view.*;
@@ -99,22 +100,26 @@ public class AWTCanvasView extends TextureView implements TextureView.SurfaceTex
         textPaint.setTextSize(Math.max(14f, AWT_CANVAS_WIDTH / 55f));
         textPaint.setShadowLayer(3f, 1f, 1f, Color.BLACK);
         final int[] rgbArray = new int[AWT_CANVAS_WIDTH * AWT_CANVAS_HEIGHT]; // reused for every frame
-        final long frameTimeNanos = (long)(NANOS / Math.max(5, Math.min(240, fpsCap)));
+        // The presenter need not poll faster than the display can present useful frames.
+        final long frameTimeNanos = (long)(NANOS / Math.max(5, Math.min(120, fpsCap)));
         long lastDrawNanos = 0;
         long nextDeadline = System.nanoTime();
 
         // performance counters (only used when showStats is on)
-        long statStart = System.nanoTime(), jniNs = 0, blitNs = 0;
+        long statStart = System.nanoTime(), bridgeWallNs = 0, bridgeCpuNs = 0, blitNs = 0;
         int polls = 0, newFrames = 0;
         String statLine = null, statLine2 = null;
 
         try {
             while (!mIsDestroyed && mSession == session && surface.isValid()) {
                 long frameStartNanos = System.nanoTime();
+                long bridgeCpuStart = Debug.threadCpuTimeNanos();
                 int state = JREUtils.renderAWTScreenFrame(rgbArray);
                 long afterJni = System.nanoTime();
+                long bridgeCpuEnd = Debug.threadCpuTimeNanos();
                 polls++;
-                jniNs += afterJni - frameStartNanos;
+                bridgeWallNs += afterJni - frameStartNanos;
+                bridgeCpuNs += Math.max(0L, bridgeCpuEnd - bridgeCpuStart);
                 if (state == 2) newFrames++;
                 // Menus and idle moments leave the picture unchanged: skip the redraw. The view keeps its last
                 // image, but repaint now and then anyway in case the surface lost it.
@@ -127,6 +132,7 @@ public class AWTCanvasView extends TextureView implements TextureView.SurfaceTex
                             canvas.drawBitmap(rgbArrayBitmap, 0, 0, paint);
                             if (showStats && statLine != null) {
                                 canvas.drawText(statLine, 12f, textPaint.getTextSize() + 6f, textPaint);
+                                canvas.drawText(statLine2, 12f, textPaint.getTextSize() * 2f + 10f, textPaint);
                             }
                             lastDrawNanos = frameStartNanos;
                         }
@@ -144,11 +150,16 @@ public class AWTCanvasView extends TextureView implements TextureView.SurfaceTex
                 long now = System.nanoTime();
                 if (showStats && now - statStart >= 3_000_000_000L) {
                     double secs = (now - statStart) / NANOS;
-                    statLine = String.format(Locale.US, "game %.0f fps | bridge %.1f ms | blit %.1f ms | %dx%d",
-                            newFrames / secs, jniNs / 1e6 / Math.max(1, polls),
+                    double pollRate = polls / secs;
+                    double frameRate = newFrames / secs;
+                    double bridgeCpuPerFrame = bridgeCpuNs / 1e6 / Math.max(1, newFrames);
+                    statLine = String.format(Locale.US, "game %.1f fps | poll %.0f/s | bridge %.2f ms/poll",
+                            frameRate, pollRate, bridgeWallNs / 1e6 / Math.max(1, polls));
+                    statLine2 = String.format(Locale.US, "bridge CPU %.1f ms/s (%.2f ms/frame) | blit %.2f ms/frame | %dx%d",
+                            bridgeCpuNs / 1e6 / secs, bridgeCpuPerFrame,
                             blitNs / 1e6 / Math.max(1, newFrames), AWT_CANVAS_WIDTH, AWT_CANVAS_HEIGHT);
-                    Logger.appendToLog("[perf] " + statLine);
-                    statStart = now; jniNs = 0; blitNs = 0; polls = 0; newFrames = 0;
+                    Logger.appendToLog("[perf] " + statLine + " | " + statLine2);
+                    statStart = now; bridgeWallNs = 0; bridgeCpuNs = 0; blitNs = 0; polls = 0; newFrames = 0;
                 }
 
                 // frame rate limiting: keep a steady schedule instead of "sleep for whatever is left", so the
