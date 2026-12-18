@@ -96,13 +96,13 @@ triangle = triangle.replace(vertex_old, vertex_new, 1)
 for denominator, assignment in [("f_53", "f_53 = f_510 - f_410;"), ("f_63", "f_63 = f_610 - f_510;")]:
     if triangle.count(assignment) != 1:
         raise SystemExit(f"expected one {assignment} in method2424")
-    triangle = triangle.replace(assignment, assignment + f"\n\t\t\t\tfloat {denominator}_inv = 1.0F / {denominator};", 1)
+    triangle = triangle.replace(assignment, assignment + f"\n\t\t\t\tfloat {denominator}_inv = 1.0F / ({denominator});", 1)
     triangle = triangle.replace(" / " + denominator + ";", " * " + denominator + "_inv;")
 
 third = "float f_73 = f_410 - f_610;"
 if triangle.count(third) != 1:
     raise SystemExit("expected one third-edge denominator")
-triangle = triangle.replace(third, third + "\n\t\t\t\tfloat f_73_inv = 1.0F / f_73;", 1)
+triangle = triangle.replace(third, third + "\n\t\t\t\tfloat f_73_inv = 1.0F / (f_73);", 1)
 triangle = triangle.replace(" / f_73;", " * f_73_inv;")
 
 if triangle.count("_inv") < 3:
