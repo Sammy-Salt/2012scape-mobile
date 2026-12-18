@@ -46,6 +46,7 @@ python3 "$ROOT/scripts/patch-rasterizer.py" \
     "$CLIENT_SOURCE/src/main/java/com/rs/jagex/ChoppyItemFixClass.java"
 # Multi-core span drawing (off unless the launcher passes -Ddarkan.rastthreads=N, a manual setting).
 python3 "$ROOT/scripts/patch-rasterizer-mt.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
+python3 "$ROOT/scripts/patch-texture-memo.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
 (
     cd "$CLIENT_SOURCE"
     gradle --no-daemon clean shadowJar
