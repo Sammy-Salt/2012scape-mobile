@@ -6,7 +6,7 @@
 #   scripts/prepare-singleplayer-assets.sh [EXTRACTED_BUNDLE_DIR]
 #
 # With no argument the Linux bundle is downloaded from the upstream release.
-# Needs: python3, a JDK (javac) 17 or newer, and curl or gh for the download.
+# Needs: python3, a JDK (javac) 17 or newer, Gradle 8.14.3, and curl or gh for the download.
 set -euo pipefail
 
 UPSTREAM_REPO="${UPSTREAM_REPO:-kennethyork/single-rs-2012}"
