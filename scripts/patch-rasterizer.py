@@ -68,27 +68,27 @@ source = source.replace(scanline_needle, scanline_replacement, 1)
 
 # method2424 computes ten gradients per triangle edge. Reuse one reciprocal
 # per edge instead of issuing ten divisions with the same denominator.
-triangle_start = source.index("\\tvoid method2424(")
-triangle_end = source.index("\\n\\tvoid method2425(", triangle_start)
+triangle_start = source.index("\tvoid method2424(")
+triangle_end = source.index("\n\tvoid method2425(", triangle_start)
 triangle = source[triangle_start:triangle_end]
 
-vertex_old = """\\
-\\t\\t\\tf_161 /= f_131;
-\\t\\t\\tf_171 /= f_141;
-\\t\\t\\tf_181 /= f_151;
-\\t\\t\\tf_191 /= f_131;
-\\t\\t\\tf_201 /= f_141;
-\\t\\t\\tf_211 /= f_151;"""
-vertex_new = """\\
-\\t\\t\\tfloat f_131_inv = 1.0F / f_131;
-\\t\\t\\tfloat f_141_inv = 1.0F / f_141;
-\\t\\t\\tfloat f_151_inv = 1.0F / f_151;
-\\t\\t\\tf_161 *= f_131_inv;
-\\t\\t\\tf_171 *= f_141_inv;
-\\t\\t\\tf_181 *= f_151_inv;
-\\t\\t\\tf_191 *= f_131_inv;
-\\t\\t\\tf_201 *= f_141_inv;
-\\t\\t\\tf_211 *= f_151_inv;"""
+vertex_old = """\
+\t\t\tf_161 /= f_131;
+\t\t\tf_171 /= f_141;
+\t\t\tf_181 /= f_151;
+\t\t\tf_191 /= f_131;
+\t\t\tf_201 /= f_141;
+\t\t\tf_211 /= f_151;"""
+vertex_new = """\
+\t\t\tfloat f_131_inv = 1.0F / f_131;
+\t\t\tfloat f_141_inv = 1.0F / f_141;
+\t\t\tfloat f_151_inv = 1.0F / f_151;
+\t\t\tf_161 *= f_131_inv;
+\t\t\tf_171 *= f_141_inv;
+\t\t\tf_181 *= f_151_inv;
+\t\t\tf_191 *= f_131_inv;
+\t\t\tf_201 *= f_141_inv;
+\t\t\tf_211 *= f_151_inv;"""
 if triangle.count(vertex_old) != 1:
     raise SystemExit("expected one method2424 vertex normalization block")
 triangle = triangle.replace(vertex_old, vertex_new, 1)
@@ -96,13 +96,13 @@ triangle = triangle.replace(vertex_old, vertex_new, 1)
 for denominator, assignment in [("f_53", "f_53 = f_510 - f_410;"), ("f_63", "f_63 = f_610 - f_510;")]:
     if triangle.count(assignment) != 1:
         raise SystemExit(f"expected one {assignment} in method2424")
-    triangle = triangle.replace(assignment, assignment + f"\\n\\t\\t\\t\\tfloat {denominator}_inv = 1.0F / {denominator};", 1)
+    triangle = triangle.replace(assignment, assignment + f"\n\t\t\t\tfloat {denominator}_inv = 1.0F / {denominator};", 1)
     triangle = triangle.replace(" / " + denominator + ";", " * " + denominator + "_inv;")
 
 third = "float f_73 = f_410 - f_610;"
 if triangle.count(third) != 1:
     raise SystemExit("expected one third-edge denominator")
-triangle = triangle.replace(third, third + "\\n\\t\\t\\t\\tfloat f_73_inv = 1.0F / f_73;", 1)
+triangle = triangle.replace(third, third + "\n\t\t\t\tfloat f_73_inv = 1.0F / f_73;", 1)
 triangle = triangle.replace(" / f_73;", " * f_73_inv;")
 
 if triangle.count("_inv") < 3:
