@@ -44,5 +44,26 @@ replacement = """\
 count = source.count(needle)
 if count != 1:
     raise SystemExit(f"expected one mip sampling block, found {count}; upstream source changed")
-path.write_text(source.replace(needle, replacement, 1))
-print("patched ChoppyItemFixClass: skip zero-weight mip texture reads")
+source = source.replace(needle, replacement, 1)
+
+# In method2434, avoid divisions whose results cannot affect the output.
+# The depth reciprocal is unnecessary when depth testing is disabled, and
+# texture coordinates are unnecessary when the pixel fails the depth test.
+scanline_needle = """\
+\t\t\t\tfloat f_37 = 1.0F / f_8;
+\t\t\t\tfloat f_38 = 1.0F / f_10;
+\t\t\t\tif (!bool_1 || f_37 < aFloatArray1690[i_5]) {
+\t\t\t\t\tint i_39 = (int) (f_12 * f_38 * anInt1694);"""
+scanline_replacement = """\
+\t\t\t\t// Skip reciprocals when their results cannot affect this pixel.
+\t\t\t\tfloat f_37 = bool_1 ? 1.0F / f_8 : 0.0F;
+\t\t\t\tif (!bool_1 || f_37 < aFloatArray1690[i_5]) {
+\t\t\t\t\tfloat f_38 = 1.0F / f_10;
+\t\t\t\t\tint i_39 = (int) (f_12 * f_38 * anInt1694);"""
+scanline_count = source.count(scanline_needle)
+if scanline_count != 1:
+    raise SystemExit(f"expected one method2434 scanline block, found {scanline_count}; upstream source changed")
+source = source.replace(scanline_needle, scanline_replacement, 1)
+
+path.write_text(source)
+print("patched ChoppyItemFixClass: skip zero-weight mip reads and unused scanline reciprocals")
