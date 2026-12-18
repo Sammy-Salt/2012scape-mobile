@@ -107,7 +107,48 @@ triangle = triangle.replace(" / f_73;", " * f_73_inv;")
 
 if triangle.count("_inv") < 3:
     raise SystemExit("triangle reciprocal optimization did not apply")
+
+# Keep the destination row as an integer throughout each scanline run.
+# f_410 remains intact for edge/interpolation calculations, but the scanline
+# calls no longer need a float-to-int conversion for every rendered row.
+row_loop_count = triangle.count("for (f_410 = anIntArray1685[(int) f_410]; --f_")
+if row_loop_count != 4:
+    raise SystemExit(f"expected four scanline loop headers, found {row_loop_count}")
+
+import re
+def add_integer_row_counter(match):
+    indent, edge = match.group(1), match.group(2)
+    return (
+        indent + "int i_scanline = anIntArray1685[(int) f_410];\\n"
+        + indent + "f_410 = i_scanline;\\n"
+        + indent + f"for (; --{edge} >= 0.0F; f_410 += anInt1705, i_scanline += anInt1705)"
+    )
+
+triangle, header_count = re.subn(
+    r"(?m)^(\\s*)for \\(f_410 = anIntArray1685\\[(int) f_410\\]; --(f_510|f_610) >= 0\\.0F; f_410 \\+= anInt1705\\)",
+    add_integer_row_counter,
+    triangle,
+)
+if header_count != 4:
+    raise SystemExit(f"expected to convert four scanline loop headers, converted {header_count}")
+
+triangle, call_count = re.subn(
+    r"(method2434\\([^\\n]*anIntArray1689, )\\(int\\) f_410(,)",
+    r"\\1i_scanline\\2",
+    triangle,
+)
+if call_count != 8:
+    raise SystemExit(f"expected eight scanline calls, converted {call_count}")
+
+triangle, increment_count = re.subn(
+    r"(?m)^(\\s*)f_410 \\+= anInt1705;$",
+    r"\\1f_410 += anInt1705;\\n\\1i_scanline += anInt1705;",
+    triangle,
+)
+if increment_count != 4:
+    raise SystemExit(f"expected four scanline tail increments, converted {increment_count}")
+
 source = source[:triangle_start] + triangle + source[triangle_end:]
 
 path.write_text(source)
-print("patched ChoppyItemFixClass: skip mip reads, scanline reciprocals, and triangle gradient divisions")
+print("patched ChoppyItemFixClass: skip mip reads, scanline reciprocals, triangle gradient divisions, and integer scanline row indexing")
