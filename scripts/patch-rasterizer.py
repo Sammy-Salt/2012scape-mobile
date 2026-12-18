@@ -125,7 +125,7 @@ def add_integer_row_counter(match):
     )
 
 triangle, header_count = re.subn(
-    r"(?m)^(\s*)for \(f_410 = anIntArray1685\[(int) f_410\]; --(f_510|f_610) >= 0\.0F; f_410 \+= anInt1705\)",
+    r"(?m)^([ \t]*)for \(f_410 = anIntArray1685\[(int) f_410\]; --(f_510|f_610) >= 0\.0F; f_410 \+= anInt1705\)",
     add_integer_row_counter,
     triangle,
 )
