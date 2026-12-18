@@ -32,6 +32,26 @@ for f in client.jar world/world-server.jar cache/main_file_cache.dat2; do
     [ -f "$BUNDLE/$f" ] || { echo "Missing $BUNDLE/$f -- is this the extracted desktop bundle?" >&2; exit 1; }
 done
 
+echo "==> Building the patched Darkan client from the matching upstream source"
+# The release bundle contains a prebuilt client.jar. Rasterizer changes must be
+# compiled into that jar, so build the exact tagged client source and use its
+# shaded jar while retaining the release bundle's server/cache/data.
+curl -fL --retry 3 -o "$WORK/client-source.tar.gz" \
+    "https://github.com/$UPSTREAM_REPO/archive/refs/tags/$UPSTREAM_TAG.tar.gz"
+mkdir "$WORK/client-source"
+tar -xzf "$WORK/client-source.tar.gz" -C "$WORK/client-source" --strip-components=1
+CLIENT_SOURCE="$WORK/client-source/darkan-client"
+[ -f "$CLIENT_SOURCE/build.gradle.kts" ] || { echo "Upstream client source layout changed" >&2; exit 1; }
+python3 "$ROOT/scripts/patch-rasterizer.py" \
+    "$CLIENT_SOURCE/src/main/java/com/rs/jagex/ChoppyItemFixClass.java"
+(
+    cd "$CLIENT_SOURCE"
+    ./gradlew --no-daemon clean shadowJar
+)
+PATCHED_CLIENT="$(find "$CLIENT_SOURCE/build/libs" -maxdepth 1 -type f -name '*-all.jar' -print -quit)"
+[ -n "$PATCHED_CLIENT" ] || { echo "Patched client shadow JAR was not produced" >&2; exit 1; }
+echo "Using patched client: $PATCHED_CLIENT"
+
 echo "==> Building the Java 17 stand-in for java.lang.MatchException"
 mkdir -p "$WORK/compat/src/rs/compat" "$WORK/compat/out"
 cat > "$WORK/compat/src/rs/compat/MatchException.java" <<'JAVA'
