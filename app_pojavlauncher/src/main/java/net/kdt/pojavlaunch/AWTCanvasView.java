@@ -107,20 +107,21 @@ public class AWTCanvasView extends TextureView implements TextureView.SurfaceTex
 
         // performance counters (only used when showStats is on)
         long statStart = System.nanoTime(), bridgeWallNs = 0, bridgeCpuNs = 0, blitNs = 0;
-        int polls = 0, newFrames = 0;
+        int polls = 0, newFrames = 0, idlePolls = 0;
         String statLine = null, statLine2 = null;
 
         try {
             while (!mIsDestroyed && mSession == session && surface.isValid()) {
                 long frameStartNanos = System.nanoTime();
-                long bridgeCpuStart = Debug.threadCpuTimeNanos();
+                long bridgeCpuStart = showStats ? Debug.threadCpuTimeNanos() : 0;
                 int state = JREUtils.renderAWTScreenFrame(rgbArray);
                 long afterJni = System.nanoTime();
-                long bridgeCpuEnd = Debug.threadCpuTimeNanos();
                 polls++;
                 bridgeWallNs += afterJni - frameStartNanos;
-                bridgeCpuNs += Math.max(0L, bridgeCpuEnd - bridgeCpuStart);
-                if (state == 2) newFrames++;
+                if (showStats) {
+                    bridgeCpuNs += Math.max(0L, Debug.threadCpuTimeNanos() - bridgeCpuStart);
+                }
+                if (state == 2) { newFrames++; idlePolls = 0; } else idlePolls++;
                 // Menus and idle moments leave the picture unchanged: skip the redraw. The view keeps its last
                 // image, but repaint now and then anyway in case the surface lost it.
                 if (state == 2 || (state == 1 && frameStartNanos - lastDrawNanos > 1_000_000_000L)) {
@@ -163,8 +164,12 @@ public class AWTCanvasView extends TextureView implements TextureView.SurfaceTex
                 }
 
                 // frame rate limiting: keep a steady schedule instead of "sleep for whatever is left", so the
-                // time the work takes does not shift the rhythm from frame to frame
-                nextDeadline += frameTimeNanos;
+                // time the work takes does not shift the rhythm from frame to frame.
+                // When the game has produced no new frame for a while (menus, loading, idle), slow the poll down
+                // so we stop paying for a full-screen read + compare at full rate for a picture that is not
+                // changing. The next real frame resets the poll rate immediately.
+                long pollIntervalNanos = idlePolls > 20 ? Math.max(50_000_000L, frameTimeNanos) : frameTimeNanos;
+                nextDeadline += pollIntervalNanos;
                 long sleepTime = nextDeadline - now;
                 if (sleepTime > 0) {
                     try {
@@ -172,7 +177,7 @@ public class AWTCanvasView extends TextureView implements TextureView.SurfaceTex
                     } catch (InterruptedException e) {
                         // woken up because the surface changed; the loop condition decides what happens next
                     }
-                } else if (sleepTime < -4 * frameTimeNanos) {
+                } else if (sleepTime < -4 * pollIntervalNanos) {
                     nextDeadline = now; // fell far behind (a stall): do not burst to catch up
                 }
             }

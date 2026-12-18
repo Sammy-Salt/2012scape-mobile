@@ -14,7 +14,7 @@ static __thread JNIEnv* runtimeJNIEnvPtr_GRAPHICS;
 static __thread JNIEnv* runtimeJNIEnvPtr_INPUT;
 // Reused per-thread scratch space; never nest JNI critical sections across ART and HotSpot.
 static __thread jint* screenSrcScratch;
-static __thread jint* screenDstScratch;
+static __thread jint* screenLastScratch; // last-presented frame; compared instead of re-reading the ART array
 static __thread jsize screenScratchCapacity;
 
 // Threads attached to the game's JVM by this file are detached again when they exit.
@@ -22,7 +22,7 @@ static pthread_key_t detachKey;
 static pthread_once_t detachKeyOnce = PTHREAD_ONCE_INIT;
 static void detach_runtime_thread(void* unused) {
     free(screenSrcScratch); screenSrcScratch = NULL;
-    free(screenDstScratch); screenDstScratch = NULL;
+    free(screenLastScratch); screenLastScratch = NULL;
     screenScratchCapacity = 0;
     if (runtimeJavaVMPtr != NULL) (*runtimeJavaVMPtr)->DetachCurrentThread(runtimeJavaVMPtr);
 }
@@ -151,9 +151,11 @@ JNIEXPORT jint JNICALL Java_net_kdt_pojavlaunch_utils_JREUtils_renderAWTScreenFr
         jint* newSrc = (jint*) realloc(screenSrcScratch, (size_t) n * sizeof(jint));
         if (newSrc == NULL) { (*jre)->DeleteLocalRef(jre, jreRgbArray); return 0; }
         screenSrcScratch = newSrc;
-        jint* newDst = (jint*) realloc(screenDstScratch, (size_t) n * sizeof(jint));
-        if (newDst == NULL) { (*jre)->DeleteLocalRef(jre, jreRgbArray); return 0; }
-        screenDstScratch = newDst;
+        jint* newLast = (jint*) realloc(screenLastScratch, (size_t) n * sizeof(jint));
+        if (newLast == NULL) { (*jre)->DeleteLocalRef(jre, jreRgbArray); return 0; }
+        screenLastScratch = newLast;
+        // Sentinel-fill the snapshot so the very first frame is treated as "changed" and presented.
+        memset(screenLastScratch, 0xFF, (size_t) n * sizeof(jint));
         screenScratchCapacity = n;
     }
     // Region calls are safe here: no VM's critical array pointer is held while entering the other VM.
@@ -162,15 +164,14 @@ JNIEXPORT jint JNICALL Java_net_kdt_pojavlaunch_utils_JREUtils_renderAWTScreenFr
         if ((*jre)->ExceptionCheck(jre)) {
             (*jre)->ExceptionClear(jre); (*jre)->DeleteLocalRef(jre, jreRgbArray); return 0;
         }
-        (*env)->GetIntArrayRegion(env, dest, 0, n, screenDstScratch);
-        if ((*env)->ExceptionCheck(env)) {
-            (*env)->ExceptionClear(env); (*jre)->DeleteLocalRef(jre, jreRgbArray); return 0;
-        }
-        if (memcmp(screenDstScratch, screenSrcScratch, (size_t) n * sizeof(jint)) != 0) {
+        // Compare against the last-presented snapshot instead of re-reading the whole ART-side array
+        // (one fewer full-screen copy per poll, and none at all when the picture has not changed).
+        if (memcmp(screenLastScratch, screenSrcScratch, (size_t) n * sizeof(jint)) != 0) {
             (*env)->SetIntArrayRegion(env, dest, 0, n, screenSrcScratch);
             if ((*env)->ExceptionCheck(env)) {
                 (*env)->ExceptionClear(env); (*jre)->DeleteLocalRef(jre, jreRgbArray); return 0;
             }
+            memcpy(screenLastScratch, screenSrcScratch, (size_t) n * sizeof(jint));
             result = 2;
         }
     }
