@@ -85,6 +85,11 @@
             android:entryValues="@array/scape_jit_values"
             android:defaultValue="default" />
         <androidx.preference.SwitchPreferenceCompat
+            android:key="gpuPresenter"
+            android:title="GPU screen presenter (experimental)"
+            android:summary="Shows the game picture through an OpenGL texture instead of copying it into a bitmap. The picture is the same and the game itself still renders on the CPU, so this only helps if the copy to the screen was costing you time. Keeps the screen shape (black bars if it differs). Off unless you turn it on; applies next time you start the game."
+            android:defaultValue="false" />
+        <androidx.preference.SwitchPreferenceCompat
             android:key="showStats"
             android:title="Show performance stats"
             android:summary="Shows game frames per second and how long the screen bridge takes, in the top-left corner, and writes the same line to the log. Off unless you turn it on. Applies next time you start the game."

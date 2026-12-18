@@ -39,6 +39,9 @@ public final class GLESCanvasView extends GLSurfaceView implements GLSurfaceView
     private ByteBuffer uploadBuffer;
     private long nextFrameNanos;
     private boolean hasFrame;
+    private long statStart;
+    private int statPolls, statFrames;
+    private long statBridgeNs;
 
     public GLESCanvasView(Context context) {
         this(context, null);
@@ -154,7 +157,21 @@ public final class GLESCanvasView extends GLSurfaceView implements GLSurfaceView
                     GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
             hasFrame = false;
         }
+        long t0 = AWTCanvasView.showStats ? System.nanoTime() : 0;
         int state = JREUtils.renderAWTScreenFrame(rgbArray);
+        if (AWTCanvasView.showStats) {
+            long t1 = System.nanoTime();
+            statPolls++; statBridgeNs += t1 - t0;
+            if (state == 2) statFrames++;
+            if (statStart == 0) statStart = t1;
+            if (t1 - statStart >= 3_000_000_000L) {
+                double secs = (t1 - statStart) / 1e9;
+                Logger.appendToLog(String.format(java.util.Locale.US,
+                        "[perf] (GPU presenter) game %.1f fps | poll %.0f/s | bridge %.2f ms/poll | %dx%d",
+                        statFrames / secs, statPolls / secs, statBridgeNs / 1e6 / Math.max(1, statPolls), width, height));
+                statStart = t1; statPolls = 0; statFrames = 0; statBridgeNs = 0;
+            }
+        }
         if (state == 2 || !hasFrame) {
             uploadBuffer.asIntBuffer().put(rgbArray);
             uploadBuffer.position(0);

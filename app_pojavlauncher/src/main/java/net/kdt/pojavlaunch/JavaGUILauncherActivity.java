@@ -50,7 +50,8 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
     private boolean mSinglePlayer;
     private int posLogCount = 0;
 
-    private GLESCanvasView mTextureView;
+    private View mTextureView;
+    private boolean mGpuPresenter;
     private LoggerView mLoggerView;
     private TouchCharInput mTouchCharInput;
 
@@ -132,6 +133,18 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
         mLoggerView = findViewById(R.id.launcherLoggerView);
         mMousePointerImageView = findViewById(R.id.main_mouse_pointer);
         mTextureView = findViewById(R.id.installmod_surfaceview);
+        // Manual opt-in (Settings > Advanced): show the frame through a GLES texture instead of a Bitmap + Canvas.
+        if (ScapeSettings.gpuPresenter(this)) {
+            ViewGroup parent = (ViewGroup) mTextureView.getParent();
+            int index = parent.indexOfChild(mTextureView);
+            ViewGroup.LayoutParams lp = mTextureView.getLayoutParams();
+            parent.removeViewAt(index);
+            GLESCanvasView gles = new GLESCanvasView(this);
+            gles.setId(R.id.installmod_surfaceview);
+            parent.addView(gles, index, lp);
+            mTextureView = gles;
+            mGpuPresenter = true;
+        }
         scaleGestureDetector = new ScaleGestureDetector(this, new ScaleListener());
         mGestureDetector = new GestureDetector(this, new SingleTapConfirm());
         mTouchPad.setFocusable(false);
@@ -506,8 +519,9 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
     }
 
     /** Returns the displayed game rectangle inside the full GLES view: left, top, width, height. */
-    private static float[] gameContentRect(int viewWidth, int viewHeight) {
-        if (viewWidth <= 0 || viewHeight <= 0) return new float[]{0f, 0f, 1f, 1f};
+    private float[] gameContentRect(int viewWidth, int viewHeight) {
+        // The standard presenter stretches the frame over the whole view; only the GPU one letterboxes.
+        if (!mGpuPresenter || viewWidth <= 0 || viewHeight <= 0) return new float[]{0f, 0f, 1f, 1f};
         long gameAspectNumerator = (long) AWTCanvasView.AWT_CANVAS_WIDTH * viewHeight;
         long viewAspectNumerator = (long) viewWidth * AWTCanvasView.AWT_CANVAS_HEIGHT;
         if (gameAspectNumerator > viewAspectNumerator) {

@@ -22,7 +22,7 @@
 			tools:ignore="MissingConstraints,TouchTargetSizeCheck"
 			/>
 
-			<net.kdt.pojavlaunch.GLESCanvasView
+		<net.kdt.pojavlaunch.AWTCanvasView
 			android:id="@+id/installmod_surfaceview"
 			android:layout_width="match_parent"
 			android:layout_height="match_parent"
