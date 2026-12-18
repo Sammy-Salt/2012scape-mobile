@@ -127,7 +127,12 @@ for line in lines:
             raise SystemExit("unexpected scanline loop counter")
         patched_lines.append(indent + "int i_scanline = anIntArray1685[(int) f_410];")
         patched_lines.append(indent + "f_410 = i_scanline;")
-        patched_lines.append(line.replace("; f_410 += anInt1705)", "; f_410 += anInt1705, i_scanline += anInt1705)", 1))
+        # The lookup above replaces the loop's own initializer; keeping it would index the table twice.
+        header = line.replace("for (f_410 = anIntArray1685[(int) f_410]; ", "for (; ", 1)
+        header = header.replace("; f_410 += anInt1705)", "; f_410 += anInt1705, i_scanline += anInt1705)", 1)
+        if header == line or "anIntArray1685" in header:
+            raise SystemExit("scanline loop header was not rewritten")
+        patched_lines.append(header)
         header_count += 1
         continue
 
