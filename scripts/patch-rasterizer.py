@@ -109,44 +109,48 @@ if triangle.count("_inv") < 3:
     raise SystemExit("triangle reciprocal optimization did not apply")
 
 # Keep the destination row as an integer throughout each scanline run.
-# f_410 remains intact for edge/interpolation calculations, but the scanline
-# calls no longer need a float-to-int conversion for every rendered row.
-row_loop_count = triangle.count("for (f_410 = anIntArray1685[(int) f_410]; --f_")
-if row_loop_count != 4:
-    raise SystemExit(f"expected four scanline loop headers, found {row_loop_count}")
+# Use literal line transformations here: upstream indentation/formatting varies,
+# and the previous regex incorrectly rejected valid loop headers.
+lines = triangle.splitlines()
+patched_lines = []
+header_count = 0
+call_count = 0
+tail_increment_count = 0
 
-import re
-def add_integer_row_counter(match):
-    indent, edge = match.group(1), match.group(2)
-    return (
-        indent + "int i_scanline = anIntArray1685[(int) f_410];\n"
-        + indent + "f_410 = i_scanline;\n"
-        + indent + f"for (; --{edge} >= 0.0F; f_410 += anInt1705, i_scanline += anInt1705)"
-    )
+for line in lines:
+    stripped = line.lstrip()
+    indent = line[:len(line) - len(stripped)]
 
-triangle, header_count = re.subn(
-    r"(?m)^([ \t]*)for \(f_410 = anIntArray1685\[(int) f_410\]; --(f_510|f_610) >= 0\.0F; f_410 \+= anInt1705\)",
-    add_integer_row_counter,
-    triangle,
-)
+    if stripped.startswith("for (f_410 = anIntArray1685[(int) f_410]; --") and "f_410 += anInt1705)" in stripped:
+        edge = "f_510" if "--f_510" in stripped else "f_610" if "--f_610" in stripped else None
+        if edge is None:
+            raise SystemExit("unexpected scanline loop counter")
+        patched_lines.append(indent + "int i_scanline = anIntArray1685[(int) f_410];")
+        patched_lines.append(indent + "f_410 = i_scanline;")
+        patched_lines.append(line.replace("; f_410 += anInt1705)", "; f_410 += anInt1705, i_scanline += anInt1705)", 1))
+        header_count += 1
+        continue
+
+    if "method2434(" in line and ", (int) f_410," in line:
+        line = line.replace(", (int) f_410,", ", i_scanline,", 1)
+        call_count += 1
+
+    if stripped == "f_410 += anInt1705;":
+        patched_lines.append(line)
+        patched_lines.append(indent + "i_scanline += anInt1705;")
+        tail_increment_count += 1
+        continue
+
+    patched_lines.append(line)
+
 if header_count != 4:
-    raise SystemExit(f"expected to convert four scanline loop headers, converted {header_count}")
-
-triangle, call_count = re.subn(
-    r"(method2434\([^\n]*anIntArray1689, )\(int\) f_410(,)",
-    r"\1i_scanline\2",
-    triangle,
-)
+    raise SystemExit(f"expected four scanline loop headers, converted {header_count}")
 if call_count != 8:
     raise SystemExit(f"expected eight scanline calls, converted {call_count}")
+if tail_increment_count != 4:
+    raise SystemExit(f"expected four scanline tail increments, converted {tail_increment_count}")
 
-triangle, increment_count = re.subn(
-    r"(?m)^(\s*)f_410 \+= anInt1705;$",
-    r"\1f_410 += anInt1705;\n\1i_scanline += anInt1705;",
-    triangle,
-)
-if increment_count != 4:
-    raise SystemExit(f"expected four scanline tail increments, converted {increment_count}")
+triangle = "\n".join(patched_lines) + ("\n" if triangle.endswith("\n") else "")
 
 source = source[:triangle_start] + triangle + source[triangle_end:]
 
