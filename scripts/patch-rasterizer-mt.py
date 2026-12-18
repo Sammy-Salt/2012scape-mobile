@@ -202,7 +202,7 @@ final class RastPool {
 \t// record buffers (written only by the game thread, read by workers up to `pub`)
 \tstatic int[] ip = new int[1 << 21];
 \tstatic float[] fp = new float[1 << 22];
-\tstatic int ipLen, fpLen, pending;\n\tstatic long queuedTotal;
+\tstatic int ipLen, fpLen, pending;\n\tstatic long queuedTotal, statQ0, statWaitNs, statSyncs, statSpans, statStart;\n\tstatic final long[] busyNs = new long[16];
 \tstatic final State[] states = new State[4096];
 \tstatic int stateCount = 0;
 \tstatic State last;
@@ -253,10 +253,23 @@ final class RastPool {
 \t\tpub = end;
 \t\tlong target = epochBase + end;
 \t\tint spins = 0;
+\t\tlong t0 = System.nanoTime();
 \t\tfor (int k = 0; k < THREADS; k++) {
 \t\t\twhile (doneOf(k) < target) {
 \t\t\t\tif (++spins < 4000) Thread.onSpinWait(); else Thread.yield();
 \t\t\t}
+\t\t}
+\t\tlong t1 = System.nanoTime();
+\t\tstatWaitNs += t1 - t0; statSyncs++; statSpans += queuedTotal - statQ0; statQ0 = queuedTotal;
+\t\tif (statStart == 0) statStart = t1;
+\t\tif (t1 - statStart >= 3_000_000_000L) {
+\t\t\tdouble secs = (t1 - statStart) / 1e9;
+\t\t\tStringBuilder sb = new StringBuilder(String.format(java.util.Locale.US,
+\t\t\t\t"[rast] %%d threads | game waits on workers %%.0f ms/s over %%.0f syncs/s | %%.0f spans/s | worker busy ms/s:",
+\t\t\t\tTHREADS, statWaitNs / 1e6 / secs, statSyncs / secs, statSpans / secs));
+\t\t\tfor (int k = 0; k < THREADS; k++) { sb.append(String.format(java.util.Locale.US, " %%.0f", busyNs[k] / 1e6 / secs)); busyNs[k] = 0; }
+\t\t\tSystem.out.println(sb);
+\t\t\tstatWaitNs = 0; statSyncs = 0; statSpans = 0; statStart = t1;
 \t\t}
 \t\tepochBase = target;
 \t\tipLen = 0; fpLen = 0; pending = 0;
@@ -293,6 +306,7 @@ final class RastPool {
 \t\t\t\t\tcontinue;
 \t\t\t\t}
 \t\t\t\tidle = 0;
+\t\t\t\tlong w0 = System.nanoTime();
 \t\t\t\ttry {
 \t\t\t\t\twhile (ip < end) {
 \t\t\t\t\t\tint kind = ib[ip];
@@ -324,6 +338,7 @@ final class RastPool {
 \t\t\t\t\tt.printStackTrace();
 \t\t\t\t\tip = end;
 \t\t\t\t}
+\t\t\t\tbusyNs[k] += System.nanoTime() - w0;
 \t\t\t\tDONE.set(k, base + ip);
 \t\t\t}
 \t\t}
