@@ -84,6 +84,13 @@
             android:entries="@array/scape_jit_entries"
             android:entryValues="@array/scape_jit_values"
             android:defaultValue="default" />
+        <ListPreference
+            android:key="rastThreads"
+            android:title="Multi-core drawing (experimental)"
+            android:summary="Spreads the game's picture drawing across several CPU cores. The picture is identical, only the work is shared. Off by default (one core, the original behaviour). Applies next time you start the game; if anything looks wrong, set this back to Off."
+            android:entries="@array/scape_rast_entries"
+            android:entryValues="@array/scape_rast_values"
+            android:defaultValue="1" />
         <androidx.preference.SwitchPreferenceCompat
             android:key="showStats"
             android:title="Show performance stats"

@@ -44,6 +44,8 @@ CLIENT_SOURCE="$WORK/client-source/darkan-client"
 [ -f "$CLIENT_SOURCE/build.gradle.kts" ] || { echo "Upstream client source layout changed" >&2; exit 1; }
 python3 "$ROOT/scripts/patch-rasterizer.py" \
     "$CLIENT_SOURCE/src/main/java/com/rs/jagex/ChoppyItemFixClass.java"
+# Multi-core span drawing (off unless the launcher passes -Ddarkan.rastthreads=N, a manual setting).
+python3 "$ROOT/scripts/patch-rasterizer-mt.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
 (
     cd "$CLIENT_SOURCE"
     gradle --no-daemon clean shadowJar

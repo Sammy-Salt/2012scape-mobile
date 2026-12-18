@@ -60,6 +60,11 @@ public final class ScapeSettings {
             flags.add("-XX:PerMethodTrapLimit=0");
             flags.add("-XX:PerBytecodeTrapLimit=0");
         }
+        // Multi-core drawing: only when the user picked a count above one (default is off = the original renderer).
+        try {
+            int threads = Integer.parseInt(prefs(c).getString("rastThreads", "1"));
+            if (threads > 1) flags.add("-Ddarkan.rastthreads=" + Math.min(threads, 6));
+        } catch (NumberFormatException ignored) { }
         return flags;
     }
 
