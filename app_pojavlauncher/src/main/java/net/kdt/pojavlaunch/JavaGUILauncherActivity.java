@@ -521,7 +521,8 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
     /** Returns the displayed game rectangle inside the full GLES view: left, top, width, height. */
     private float[] gameContentRect(int viewWidth, int viewHeight) {
         // The standard presenter stretches the frame over the whole view; only the GPU one letterboxes.
-        if (!mGpuPresenter || viewWidth <= 0 || viewHeight <= 0) return new float[]{0f, 0f, 1f, 1f};
+        if (viewWidth <= 0 || viewHeight <= 0) return new float[]{0f, 0f, 1f, 1f};
+        if (!mGpuPresenter) return new float[]{0f, 0f, viewWidth, viewHeight};
         long gameAspectNumerator = (long) AWTCanvasView.AWT_CANVAS_WIDTH * viewHeight;
         long viewAspectNumerator = (long) viewWidth * AWTCanvasView.AWT_CANVAS_HEIGHT;
         if (gameAspectNumerator > viewAspectNumerator) {
