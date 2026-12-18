@@ -46,7 +46,7 @@ python3 "$ROOT/scripts/patch-rasterizer.py" \
     "$CLIENT_SOURCE/src/main/java/com/rs/jagex/ChoppyItemFixClass.java"
 (
     cd "$CLIENT_SOURCE"
-    ./gradlew --no-daemon clean shadowJar
+    gradle --no-daemon clean shadowJar
 )
 PATCHED_CLIENT="$(find "$CLIENT_SOURCE/build/libs" -maxdepth 1 -type f -name '*-all.jar' -print -quit)"
 [ -n "$PATCHED_CLIENT" ] || { echo "Patched client shadow JAR was not produced" >&2; exit 1; }
