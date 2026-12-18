@@ -27,6 +27,8 @@ final class Profiler implements Runnable {
     private final Map<String, Map<String, Integer>> methods = new HashMap<String, Map<String, Integer>>();
     private Map<String, long[]> lastCpu = new HashMap<String, long[]>();
     private int rounds;
+    private final Map<String, Map<String, Integer>> waits = new HashMap<String, Map<String, Integer>>();
+    private final Map<String, Integer> waitTotals = new HashMap<String, Integer>();
 
     public void run() {
         System.out.println("[prof] profiler on; " + cpuInfo());
@@ -57,8 +59,21 @@ final class Profiler implements Runnable {
         for (Map.Entry<Thread, StackTraceElement[]> e : all.entrySet()) {
             Thread th = e.getKey();
             StackTraceElement[] st = e.getValue();
-            if (th == Thread.currentThread() || st.length == 0 || th.getState() != Thread.State.RUNNABLE) continue;
-            if (idle(st[0])) continue;
+            if (th == Thread.currentThread() || st.length == 0) continue;
+            if (th.getState() != Thread.State.RUNNABLE || idle(st[0])) {
+                // Not running: remember where it waits (top 4 frames), so we can see what the game thread blocks on.
+                String wn = th.getName();
+                StringBuilder w = new StringBuilder(th.getState().toString()).append(" ");
+                for (int i = 0; i < Math.min(4, st.length); i++) {
+                    if (i > 0) w.append(" < ");
+                    w.append(st[i].getClassName().substring(st[i].getClassName().lastIndexOf('.') + 1)).append('.').append(st[i].getMethodName());
+                }
+                inc(waitTotals, wn);
+                Map<String, Integer> wm = waits.get(wn);
+                if (wm == null) { wm = new HashMap<String, Integer>(); waits.put(wn, wm); }
+                inc(wm, w.toString());
+                continue;
+            }
             String name = th.getName();
             inc(threadSamples, name);
             Map<String, Integer> mm = methods.get(name);
@@ -117,8 +132,24 @@ final class Profiler implements Runnable {
                 sb.append("[prof]     ").append(m.getValue()).append("  ").append(m.getKey()).append("\n");
             }
         }
+        // 3) what the busiest game threads wait on when they are not running
+        int wshown = 0;
+        for (Map.Entry<String, Integer> t : sorted(threadSamples, true)) {
+            if (wshown++ >= 2) break;
+            Map<String, Integer> wm = waits.get(t.getKey());
+            if (wm == null) continue;
+            sb.append("[prof] thread ").append(t.getKey()).append(" NOT running in ").append(waitTotals.get(t.getKey()))
+                    .append(" samples (vs ").append(t.getValue()).append(" running); it waits in:\n");
+            int k = 0;
+            for (Map.Entry<String, Integer> m : sorted(wm, true)) {
+                if (k++ >= 6) break;
+                sb.append("[prof]     ").append(m.getValue()).append("  ").append(m.getKey()).append("\n");
+            }
+        }
         System.out.print(sb);
         System.out.flush();
+        waits.clear();
+        waitTotals.clear();
         threadSamples.clear();
         methods.clear();
     }
