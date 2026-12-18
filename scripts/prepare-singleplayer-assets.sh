@@ -73,7 +73,7 @@ mkdir -p "$OUT/cache"
 # The client chooses its renderer from darkan.android, a property the world
 # server also reads (to switch to its Android class scanner), so the two cannot
 # share it. Give the client its own name; the launcher sets darkan.safemode.
-python3 "$ROOT/scripts/downgrade_jar.py" "$BUNDLE/client.jar" "$OUT/client.jar" \
+python3 "$ROOT/scripts/downgrade_jar.py" "$PATCHED_CLIENT" "$OUT/client.jar" \
     --swap darkan.android=darkan.safemode
 # Everything compiled from scripts/compat goes into the server jar (MatchException, SPMain and its inner classes).
 ADDS=()
