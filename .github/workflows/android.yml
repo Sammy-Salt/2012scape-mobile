@@ -58,11 +58,11 @@ jobs:
           (cd "$RUNNER_TEMP/compat" && jar cf "$GITHUB_WORKSPACE/app_pojavlauncher/src/main/assets/dev/compat.jar" rs -C "$GITHUB_WORKSPACE/scripts/compat" META-INF)
 
       # The asset script compiles the bot-chat patch against the Java 17 server jar, so it needs a JDK 17 javac.
-      - name: Set up JDK 17 for asset preparation
+      - name: Set up JDK 19 for upstream client and asset preparation
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '19'
 
       - name: Prepare Single Player assets
         if: inputs.singleplayer || github.ref == 'refs/heads/darkan-singleplayer'
