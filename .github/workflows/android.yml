@@ -64,6 +64,12 @@ jobs:
           distribution: 'temurin'
           java-version: '19'
 
+      - name: Set up Gradle 8.14.3 for the upstream client
+        if: inputs.singleplayer || github.ref == 'refs/heads/darkan-singleplayer'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
       - name: Prepare Single Player assets
         if: inputs.singleplayer || github.ref == 'refs/heads/darkan-singleplayer'
         run: ./scripts/prepare-singleplayer-assets.sh
