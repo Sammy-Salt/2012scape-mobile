@@ -76,6 +76,16 @@ typedef struct { int key, value, valid; } JagglStatePair;
 static int g_activeTexture = 0x84C0; /* GL_TEXTURE0 is the OpenGL default */
 static int g_activeTextureValid = 1;
 static int g_program, g_programValid;
+/* Small direct-mapped uniform cache. Values are compared bit-for-bit so -0,
+ * NaNs, and exact float payloads preserve GL's update semantics. Collisions
+ * only reduce cache hits; they never suppress a required GL update. */
+#define JG_UNIFORM_CACHE_SIZE 512
+typedef struct {
+	int program, location, type, count, valid;
+	uint32_t value[4];
+} JagglUniformEntry;
+static JagglUniformEntry g_uniformCache[JG_UNIFORM_CACHE_SIZE];
+
 static int g_cache_initialized;
 static JagglStatePair g_textureBindings[32][5];
 static JagglStatePair g_bufferBindings[16];
@@ -154,6 +164,7 @@ void jaggl_cache_invalidate_bindings(void) {
 	for (int i = 0; i < 4; i++) g_framebufferBindings[i].valid = 0;
 	for (int i = 0; i < 2; i++) g_renderbufferBindings[i].valid = 0;
 	g_programValid = 0;
+	memset(g_uniformCache, 0, sizeof(g_uniformCache));
 }
 
 void jaggl_cache_reset(void) {
@@ -188,6 +199,27 @@ int jaggl_cache_use_program(int program) {
 	if (g_programValid && g_program == program) return 0;
 	g_program = program; g_programValid = 1;
 	return 1;
+}
+
+int jaggl_cache_uniform(int location, int type, const uint32_t *values, int count) {
+	if (!g_programValid || g_program == 0 || location < 0 || count < 1 || count > 4)
+		return 0;
+	unsigned int h = ((unsigned int)g_program * 0x9e3779b1u) ^
+		((unsigned int)location * 0x85ebca6bu) ^ ((unsigned int)type * 0xc2b2ae35u);
+	JagglUniformEntry *e = &g_uniformCache[h & (JG_UNIFORM_CACHE_SIZE - 1)];
+	if (e->valid && e->program == g_program && e->location == location &&
+		e->type == type && e->count == count &&
+		memcmp(e->value, values, (size_t)count * sizeof(uint32_t)) == 0) {
+		jg_skipped++;
+		return 1;
+	}
+	e->program = g_program;
+	e->location = location;
+	e->type = type;
+	e->count = count;
+	memcpy(e->value, values, (size_t)count * sizeof(uint32_t));
+	e->valid = 1;
+	return 0;
 }
 
 int jaggl_cache_bind_framebuffer(int target, int framebuffer) {
