@@ -3,7 +3,6 @@
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glActiveTexture(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glActiveTexture, void, (int32_t));
-	unsigned long long t0 = jg_now();
 	if (fn) {
 		if (jaggl_cache_active_texture(a0)) {
 			unsigned long long t0 = jg_now();
@@ -45,7 +44,6 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBindAttribLocation(JNIEnv *env, jclas
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBindBufferARB(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glBindBufferARB, void, (int32_t, int32_t));
-	unsigned long long t0 = jg_now();
 	if (fn) {
 		if (jaggl_cache_bind_buffer(a0, a1)) {
 			unsigned long long t0 = jg_now();
@@ -57,7 +55,6 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBindBufferARB(JNIEnv *env, jclass cls
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBindFramebufferEXT(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glBindFramebufferEXT, void, (int32_t, int32_t));
-	unsigned long long t0 = jg_now();
 	if (fn) {
 		if (jaggl_cache_bind_framebuffer(a0, a1)) {
 			unsigned long long t0 = jg_now();
@@ -76,7 +73,6 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBindProgramARB(JNIEnv *env, jclass cl
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBindRenderbufferEXT(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glBindRenderbufferEXT, void, (int32_t, int32_t));
-	unsigned long long t0 = jg_now();
 	if (fn) {
 		if (jaggl_cache_bind_renderbuffer(a0, a1)) {
 			unsigned long long t0 = jg_now();
@@ -88,7 +84,6 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBindRenderbufferEXT(JNIEnv *env, jcla
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBindTexture(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glBindTexture, void, (int32_t, int32_t));
-	unsigned long long t0 = jg_now();
 	if (fn) {
 		if (jaggl_cache_bind_texture(a0, a1)) {
 			unsigned long long t0 = jg_now();
@@ -1369,7 +1364,6 @@ JNIEXPORT jboolean JNICALL Java_jaggl_OpenGL_glUnmapBufferARB(JNIEnv *env, jclas
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUseProgram(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glUseProgram, void, (int32_t));
-	unsigned long long t0 = jg_now();
 	if (fn) {
 		if (jaggl_cache_use_program(a0)) {
 			unsigned long long t0 = jg_now();
