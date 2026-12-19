@@ -114,9 +114,9 @@ if triangle.count("_inv") < 3:
 for edge in ("f_510", "f_610"):
     old = f"for (f_410 = anIntArray1685[(int) f_410]; --{edge} >= 0.0F; f_410 += anInt1705) {{"
     new = (
-        "int i_scanline = anIntArray1685[(int) f_410];\\n"
-        "\\t\\t\\t\\t\\t\\tf_410 = i_scanline;\\n"
-        f"\\t\\t\\t\\t\\t\\tfor (; --{edge} >= 0.0F; f_410 += anInt1705, i_scanline += anInt1705) {{"
+        "int i_scanline = anIntArray1685[(int) f_410];\n"
+        "\t\t\t\t\t\tf_410 = i_scanline;\n"
+        f"\t\t\t\t\t\tfor (; --{edge} >= 0.0F; f_410 += anInt1705, i_scanline += anInt1705) {{"
     )
     if triangle.count(old) != 2:
         raise SystemExit(f"expected two {edge} scanline loops, found {triangle.count(old)}")
@@ -127,10 +127,10 @@ if triangle.count(old_call) != 8:
     raise SystemExit(f"expected eight scanline destination casts, found {triangle.count(old_call)}")
 triangle = triangle.replace(old_call, ", i_scanline,")
 
-old_increment = "\\t\\t\\t\\t\\t\\t\\tf_410 += anInt1705;"
+old_increment = "\t\t\t\t\t\t\tf_410 += anInt1705;"
 new_increment = (
-    old_increment + "\\n"
-    "\\t\\t\\t\\t\\t\\t\\ti_scanline += anInt1705;"
+    old_increment + "\n"
+    "\t\t\t\t\t\t\ti_scanline += anInt1705;"
 )
 if triangle.count(old_increment) != 4:
     raise SystemExit(f"expected four while-loop row increments, found {triangle.count(old_increment)}")
