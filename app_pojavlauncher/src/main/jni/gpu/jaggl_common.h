@@ -29,10 +29,12 @@ extern unsigned long long jg_skipped;
 /* Per-frame accounting of time spent inside GL calls (printed every 3 s by the swap hook in jaggl_ctx.c). */
 #include <time.h>
 extern unsigned long long jg_gl_ns, jg_draw_ns, jg_calls, jg_draws;
+void jg_record_call(unsigned int id, const char *name, unsigned long long ns, int is_draw);
+void jg_report_call_profile(void);
 static inline unsigned long long jg_now(void) {
 	struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
 	return (unsigned long long)ts.tv_sec * 1000000000ull + ts.tv_nsec;
 }
-#define JG_TICK_END(IS_DRAW) do { unsigned long long d_ = jg_now() - t0; jg_gl_ns += d_; jg_calls++; if (IS_DRAW) { jg_draw_ns += d_; jg_draws++; } } while (0)
+#define JG_TICK_END(IS_DRAW) do { unsigned long long d_ = jg_now() - t0; jg_gl_ns += d_; jg_calls++; if (IS_DRAW) { jg_draw_ns += d_; jg_draws++; } jg_record_call(__COUNTER__, __func__, d_, (IS_DRAW)); } while (0)
 
 #endif
