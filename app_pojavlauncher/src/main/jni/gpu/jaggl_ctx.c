@@ -375,10 +375,10 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_swapBuffers(JNIEnv *env, jobject self, 
 		else if (t1 - g_statStart >= 3000000000ull) {
 			double secs = (t1 - g_statStart) / 1e9, frames = (double)(g_swaps - g_statSwaps);
 			if (frames > 0)
-				LOGI("perf: %.1f fps | per frame: %.1f ms in GL calls (%.1f ms in %.0f draws, %.0f other calls) | %.0f redundant state calls skipped/frame | %.1f ms waiting in swap | %.1f ms everything else on this thread",
-					frames / secs, jg_gl_ns / 1e6 / frames, jg_draw_ns / 1e6 / frames, jg_draws / frames, (jg_calls - jg_draws) / frames,
-					(double)jg_skipped / frames, g_swapNs / 1e6 / frames, 1000.0 * secs / frames - (jg_gl_ns + g_swapNs) / 1e6 / frames);
-			jg_report_call_profile(); jg_gl_ns = jg_draw_ns = jg_calls = jg_draws = jg_skipped = 0; g_swapNs = 0; g_statStart = t1; g_statSwaps = g_swaps;
+				LOGI("perf: %.1f fps | %.0f draws/frame, %.0f other GL calls/frame | %.0f redundant state calls skipped/frame | %.1f ms waiting in swap",
+					frames / secs, jg_draws / frames, (jg_calls - jg_draws) / frames,
+					(double)jg_skipped / frames, g_swapNs / 1e6 / frames);
+			jg_gl_ns = jg_draw_ns = jg_calls = jg_draws = jg_skipped = 0; g_swapNs = 0; g_statStart = t1; g_statSwaps = g_swaps;
 		}
 		return;
 	}
