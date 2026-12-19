@@ -57,7 +57,10 @@ for _, ret, name, plist in natives:
                    'if (fn) fn(a0, a1, (int32_t)n, p); (*env)->ReleasePrimitiveArrayCritical(env, a2, p, JNI_ABORT);']
     elif name == 'glShaderSource':
         special = ['GLFN(glShaderSource, void, (int32_t, int32_t, const char* const*, const int32_t*));',
-                   'const char *s = (*env)->GetStringUTFChars(env, a1, 0); if (fn) fn(a0, 1, &s, 0); (*env)->ReleaseStringUTFChars(env, a1, s);']
+                   'const char *s = (*env)->GetStringUTFChars(env, a1, 0);',
+                   'char *fixed = jaggl_fix_shader(s);  /* desktop GLSL words that are reserved in GLSL ES */',
+                   'const char *fs = fixed ? fixed : s; if (fn) fn(a0, 1, &fs, 0);',
+                   'free(fixed); (*env)->ReleaseStringUTFChars(env, a1, s);']
     elif name == 'glGetString':
         special = ['GLFN(glGetString, const char*, (int32_t));', 'const char *s = fn ? fn(a0) : 0; return (*env)->NewStringUTF(env, s ? s : "");']
     elif name in ('glGetTexLevelParameterfv', 'glGetTexLevelParameteriv'):

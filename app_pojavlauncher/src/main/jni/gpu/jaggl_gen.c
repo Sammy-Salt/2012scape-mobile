@@ -788,7 +788,10 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_glShadeModel(JNIEnv *env, jclass cls, j
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glShaderSource(JNIEnv *env, jclass cls, jint a0, jstring a1) {
 	GLFN(glShaderSource, void, (int32_t, int32_t, const char* const*, const int32_t*));
-	const char *s = (*env)->GetStringUTFChars(env, a1, 0); if (fn) fn(a0, 1, &s, 0); (*env)->ReleaseStringUTFChars(env, a1, s);
+	const char *s = (*env)->GetStringUTFChars(env, a1, 0);
+	char *fixed = jaggl_fix_shader(s);  /* desktop GLSL words that are reserved in GLSL ES */
+	const char *fs = fixed ? fixed : s; if (fn) fn(a0, 1, &fs, 0);
+	free(fixed); (*env)->ReleaseStringUTFChars(env, a1, s);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glStencilFunc(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2) {

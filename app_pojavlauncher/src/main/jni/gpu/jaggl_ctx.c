@@ -113,6 +113,31 @@ void *jaggl_glsym(const char *name) {
 	return f;
 }
 
+/* The client's shaders come from a desktop compiler (Cg) and use names such as `output`, which GLSL ES reserves. */
+char *jaggl_fix_shader(const char *src) {
+	static const char *const bad[] = { "output", "input", NULL };
+	size_t n = strlen(src);
+	char *out = malloc(n * 2 + 16);
+	if (!out) return NULL;
+	size_t o = 0; int changed = 0;
+	for (size_t i = 0; i < n;) {
+		int idc = (src[i] == '_' || (src[i] >= 'a' && src[i] <= 'z') || (src[i] >= 'A' && src[i] <= 'Z'));
+		if (!idc) { out[o++] = src[i++]; continue; }
+		size_t j = i;
+		while (j < n && (src[j] == '_' || (src[j] >= 'a' && src[j] <= 'z') || (src[j] >= 'A' && src[j] <= 'Z') || (src[j] >= '0' && src[j] <= '9'))) j++;
+		size_t len = j - i;
+		int hit = 0;
+		if (i == 0 || (src[i - 1] != '.' && !(src[i - 1] >= '0' && src[i - 1] <= '9')))
+			for (int b = 0; bad[b]; b++) if (strlen(bad[b]) == len && !strncmp(src + i, bad[b], len)) hit = 1;
+		memcpy(out + o, src + i, len); o += len;
+		if (hit) { out[o++] = '_'; out[o++] = 'v'; changed++; }
+		i = j;
+	}
+	out[o] = 0;
+	if (!changed) { free(out); return NULL; }
+	return out;
+}
+
 /* ---- launcher side: hand the SurfaceView's window to the native layer ---- */
 JNIEXPORT void JNICALL Java_net_kdt_pojavlaunch_GpuBridge_nativeSetSurface(JNIEnv *env, jclass cls, jobject surface) {
 	pthread_mutex_lock(&g_lock);
