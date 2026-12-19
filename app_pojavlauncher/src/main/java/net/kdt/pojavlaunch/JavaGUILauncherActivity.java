@@ -51,6 +51,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
     private int posLogCount = 0;
 
     private AWTCanvasView mTextureView;
+    private boolean mGpu;
     private LoggerView mLoggerView;
     private TouchCharInput mTouchCharInput;
 
@@ -132,6 +133,8 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
         mLoggerView = findViewById(R.id.launcherLoggerView);
         mMousePointerImageView = findViewById(R.id.main_mouse_pointer);
         mTextureView = findViewById(R.id.installmod_surfaceview);
+        mGpu = mSinglePlayer && ScapeSettings.gpuRenderer(this) && GpuBridge.load();
+        if (mGpu) setupGpuView();
         scaleGestureDetector = new ScaleGestureDetector(this, new ScaleListener());
         mGestureDetector = new GestureDetector(this, new SingleTapConfirm());
         mTouchPad.setFocusable(false);
@@ -513,6 +516,28 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
                 Toast.LENGTH_SHORT).show();
     }
 
+    /**
+     * GPU drawing: a SurfaceView at the game's resolution sits under the (now transparent) software view, which
+     * stays on top only to receive touches. The native bridge draws into this surface.
+     */
+    private void setupGpuView() {
+        final android.view.ViewGroup parent = (android.view.ViewGroup) mTextureView.getParent();
+        final android.view.SurfaceView sv = new android.view.SurfaceView(this);
+        parent.addView(sv, parent.indexOfChild(mTextureView),
+                new androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(
+                        (androidx.constraintlayout.widget.ConstraintLayout.LayoutParams) mTextureView.getLayoutParams()));
+        mTextureView.setAlpha(0f);
+        sv.getHolder().setFixedSize(AWTCanvasView.AWT_CANVAS_WIDTH, AWTCanvasView.AWT_CANVAS_HEIGHT);
+        sv.getHolder().addCallback(new android.view.SurfaceHolder.Callback() {
+            @Override public void surfaceCreated(android.view.SurfaceHolder h) {
+                Logger.appendToLog("[gpu] surface created " + AWTCanvasView.AWT_CANVAS_WIDTH + "x" + AWTCanvasView.AWT_CANVAS_HEIGHT);
+                GpuBridge.setSurface(h.getSurface());
+            }
+            @Override public void surfaceChanged(android.view.SurfaceHolder h, int f, int w, int hh) { }
+            @Override public void surfaceDestroyed(android.view.SurfaceHolder h) { GpuBridge.setSurface(null); }
+        });
+    }
+
     public int launchJavaRuntime(Runtime runtime, String javaArgs) {
         JREUtils.redirectAndPrintJRELog();
         try {
@@ -543,6 +568,15 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
                 javaArgList.add("-XX:+PrintCompilation"); // shows whether the hot drawing methods get fully optimized
             }
             javaArgList.addAll(ScapeSettings.runtimeFlags(this));
+            if (mGpu && mSinglePlayer) {
+                // wait for the GPU view's window; the client asks for it when its renderer starts
+                for (int i = 0; i < 100 && !GpuBridge.hasSurface(); i++) {
+                    try { Thread.sleep(50); } catch (InterruptedException ignored) { break; }
+                }
+                Logger.appendToLog("[gpu] window ready: " + GpuBridge.hasSurface());
+                javaArgList.add("-Ddarkan.gpu=true");
+                javaArgList.add("-Ddarkan.gpulib=" + getApplicationInfo().nativeLibraryDir + "/libjaggl.so");
+            }
             if (mSinglePlayer) {
                 // Offline mode: the bundled world server (with bots) and its client in one JVM.
                 SinglePlayerSetup.ensureUnpacked(this, Logger::appendToLog);

@@ -47,6 +47,8 @@ python3 "$ROOT/scripts/patch-rasterizer.py" \
 # Multi-core span drawing (off unless the launcher passes -Ddarkan.rastthreads=N, a manual setting).
 python3 "$ROOT/scripts/patch-rasterizer-mt.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
 python3 "$ROOT/scripts/patch-texture-memo.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
+# Optional GPU drawing through the client's own OpenGL renderer (only active with -Ddarkan.gpu=true, a manual setting).
+python3 "$ROOT/scripts/patch-gpu.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
 (
     cd "$CLIENT_SOURCE"
     gradle --no-daemon clean shadowJar

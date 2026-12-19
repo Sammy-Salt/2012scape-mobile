@@ -55,6 +55,14 @@ LOCAL_SRC_FILES := \
 include $(BUILD_SHARED_LIBRARY)
 
 include $(CLEAR_VARS)
+LOCAL_MODULE := jaggl
+LOCAL_LDLIBS := -ldl -llog -landroid
+LOCAL_SRC_FILES := \
+    gpu/jaggl_ctx.c \
+    gpu/jaggl_gen.c
+include $(BUILD_SHARED_LIBRARY)
+
+include $(CLEAR_VARS)
 LOCAL_MODULE := istdio
 LOCAL_SHARED_LIBRARIES := xhook
 LOCAL_SRC_FILES := \

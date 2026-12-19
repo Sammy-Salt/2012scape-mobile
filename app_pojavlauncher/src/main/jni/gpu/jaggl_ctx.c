@@ -1,0 +1,268 @@
+// Context, surface and native-memory glue for the client's jaggl/jaclib natives on Android.
+// The client's GL calls (jaggl_gen.c) go to libgl4es, which translates desktop OpenGL to GLES2 on the
+// EGL context created here. The window comes from a SurfaceView in the launcher (GpuBridge.nativeSetSurface).
+#include <android/log.h>
+#include <android/native_window.h>
+#include <android/native_window_jni.h>
+#include <dlfcn.h>
+#include <pthread.h>
+#include <stdio.h>
+#include "jaggl_common.h"
+
+#define TAG "JagglBridge"
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
+#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, TAG, __VA_ARGS__)
+
+/* ---- minimal EGL declarations (resolved with dlsym so no EGL headers/link order issues) ---- */
+typedef void *EGLDisplay, *EGLContext, *EGLSurface, *EGLConfig, *EGLNativeWindowType;
+typedef int32_t EGLint;
+typedef unsigned int EGLBoolean, EGLenum;
+#define EGL_NO_DISPLAY ((EGLDisplay)0)
+#define EGL_NO_CONTEXT ((EGLContext)0)
+#define EGL_NO_SURFACE ((EGLSurface)0)
+#define EGL_NONE 0x3038
+#define EGL_RED_SIZE 0x3024
+#define EGL_GREEN_SIZE 0x3023
+#define EGL_BLUE_SIZE 0x3022
+#define EGL_ALPHA_SIZE 0x3021
+#define EGL_DEPTH_SIZE 0x3025
+#define EGL_STENCIL_SIZE 0x3026
+#define EGL_SURFACE_TYPE 0x3033
+#define EGL_WINDOW_BIT 0x0004
+#define EGL_PBUFFER_BIT 0x0001
+#define EGL_RENDERABLE_TYPE 0x3040
+#define EGL_OPENGL_ES2_BIT 0x0004
+#define EGL_CONTEXT_CLIENT_VERSION 0x3098
+#define EGL_OPENGL_ES_API 0x30A0
+#define EGL_NATIVE_VISUAL_ID 0x302E
+#define EGL_WIDTH 0x3057
+#define EGL_HEIGHT 0x3056
+
+static EGLDisplay (*p_eglGetDisplay)(void *);
+static EGLBoolean (*p_eglInitialize)(EGLDisplay, EGLint *, EGLint *);
+static EGLBoolean (*p_eglChooseConfig)(EGLDisplay, const EGLint *, EGLConfig *, EGLint, EGLint *);
+static EGLBoolean (*p_eglGetConfigAttrib)(EGLDisplay, EGLConfig, EGLint, EGLint *);
+static EGLBoolean (*p_eglBindAPI)(EGLenum);
+static EGLContext (*p_eglCreateContext)(EGLDisplay, EGLConfig, EGLContext, const EGLint *);
+static EGLSurface (*p_eglCreateWindowSurface)(EGLDisplay, EGLConfig, EGLNativeWindowType, const EGLint *);
+static EGLSurface (*p_eglCreatePbufferSurface)(EGLDisplay, EGLConfig, const EGLint *);
+static EGLBoolean (*p_eglMakeCurrent)(EGLDisplay, EGLSurface, EGLSurface, EGLContext);
+static EGLBoolean (*p_eglSwapBuffers)(EGLDisplay, EGLSurface);
+static EGLBoolean (*p_eglSwapInterval)(EGLDisplay, EGLint);
+static EGLBoolean (*p_eglDestroySurface)(EGLDisplay, EGLSurface);
+static EGLBoolean (*p_eglDestroyContext)(EGLDisplay, EGLContext);
+static EGLint (*p_eglGetError)(void);
+static void *(*p_eglGetProcAddress)(const char *);
+static EGLBoolean (*p_eglQuerySurface)(EGLDisplay, EGLSurface, EGLint, EGLint *);
+
+static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
+static ANativeWindow *g_window;          // set by the launcher's SurfaceView
+static EGLDisplay g_dpy;
+static EGLConfig g_cfg;
+static EGLContext g_ctx;
+static EGLSurface g_surf;
+static void *g_gl4es;
+static int g_swapCalls;
+
+static int load_egl(void) {
+	if (p_eglGetDisplay) return 1;
+	void *h = dlopen("libEGL.so", RTLD_NOW | RTLD_GLOBAL);
+	if (!h) { LOGE("dlopen libEGL failed: %s", dlerror()); return 0; }
+#define L(n) p_##n = dlsym(h, #n); if (!p_##n) { LOGE("missing " #n); return 0; }
+	L(eglGetDisplay) L(eglInitialize) L(eglChooseConfig) L(eglGetConfigAttrib) L(eglBindAPI) L(eglCreateContext)
+	L(eglCreateWindowSurface) L(eglCreatePbufferSurface) L(eglMakeCurrent) L(eglSwapBuffers) L(eglSwapInterval)
+	L(eglDestroySurface) L(eglDestroyContext) L(eglGetError) L(eglGetProcAddress) L(eglQuerySurface)
+#undef L
+	return 1;
+}
+
+static void *open_gl4es(void) {
+	if (g_gl4es) return g_gl4es;
+	// gl4es reads its settings from the environment when it is first loaded
+	setenv("LIBGL_ES", "2", 1);
+	setenv("LIBGL_NOBANNER", "1", 0);
+	const char *dir = getenv("POJAV_NATIVEDIR");
+	char path[1024];
+	void *h = dlopen("libgl4es_114.so", RTLD_NOW | RTLD_GLOBAL);
+	if (!h && dir) { snprintf(path, sizeof path, "%s/libgl4es_114.so", dir); h = dlopen(path, RTLD_NOW | RTLD_GLOBAL); }
+	if (!h) { LOGE("cannot load libgl4es_114.so: %s", dlerror()); return NULL; }
+	void (*setgpa)(void *) = dlsym(h, "set_getprocaddress");
+	if (setgpa) setgpa((void *)p_eglGetProcAddress);
+	g_gl4es = h;
+	LOGI("gl4es loaded");
+	return h;
+}
+
+void *jaggl_glsym(const char *name) {
+	void *h = open_gl4es();
+	void *f = h ? dlsym(h, name) : NULL;
+	if (!f) LOGE("GL function not available: %s", name);
+	return f;
+}
+
+/* ---- launcher side: hand the SurfaceView's window to the native layer ---- */
+JNIEXPORT void JNICALL Java_net_kdt_pojavlaunch_GpuBridge_nativeSetSurface(JNIEnv *env, jclass cls, jobject surface) {
+	pthread_mutex_lock(&g_lock);
+	if (g_window) { ANativeWindow_release(g_window); g_window = NULL; }
+	if (surface) g_window = ANativeWindow_fromSurface(env, surface);
+	LOGI("surface %s (%p)", surface ? "set" : "cleared", g_window);
+	pthread_mutex_unlock(&g_lock);
+}
+
+JNIEXPORT jboolean JNICALL Java_net_kdt_pojavlaunch_GpuBridge_nativeHasSurface(JNIEnv *env, jclass cls) {
+	return g_window != NULL;
+}
+
+/* ---- jaggl.OpenGL context natives ---- */
+static int make_surface(void) {
+	if (g_surf) { p_eglMakeCurrent(g_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT); p_eglDestroySurface(g_dpy, g_surf); g_surf = 0; }
+	if (g_window) {
+		EGLint fmt = 0; p_eglGetConfigAttrib(g_dpy, g_cfg, EGL_NATIVE_VISUAL_ID, &fmt);
+		ANativeWindow_setBuffersGeometry(g_window, 0, 0, fmt);
+		g_surf = p_eglCreateWindowSurface(g_dpy, g_cfg, g_window, NULL);
+	} else {
+		const EGLint pb[] = { EGL_WIDTH, 1, EGL_HEIGHT, 1, EGL_NONE };
+		g_surf = p_eglCreatePbufferSurface(g_dpy, g_cfg, pb);
+	}
+	if (!g_surf) { LOGE("surface creation failed: %04x", p_eglGetError()); return 0; }
+	return 1;
+}
+
+JNIEXPORT jlong JNICALL Java_jaggl_OpenGL_init(JNIEnv *env, jobject self, jobject canvas, jint r, jint g, jint b, jint depth, jint stencil, jint samples) {
+	pthread_mutex_lock(&g_lock);
+	jlong result = 0;
+	if (!load_egl()) goto done;
+	if (!g_window) { LOGE("init: no window from the launcher (GPU view not ready)"); goto done; }
+	if (!g_dpy) {
+		g_dpy = p_eglGetDisplay(NULL);
+		if (!g_dpy || !p_eglInitialize(g_dpy, NULL, NULL)) { LOGE("eglInitialize failed"); g_dpy = 0; goto done; }
+	}
+	if (!g_ctx) {
+		const EGLint attr[] = { EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
+			EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, stencil > 0 ? 8 : 0, EGL_SURFACE_TYPE, EGL_WINDOW_BIT | EGL_PBUFFER_BIT,
+			EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT, EGL_NONE };
+		EGLint n = 0;
+		if (!p_eglChooseConfig(g_dpy, attr, &g_cfg, 1, &n) || n < 1) {
+			const EGLint attr2[] = { EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_DEPTH_SIZE, 16,
+				EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT, EGL_NONE };
+			if (!p_eglChooseConfig(g_dpy, attr2, &g_cfg, 1, &n) || n < 1) { LOGE("no EGL config"); goto done; }
+		}
+		p_eglBindAPI(EGL_OPENGL_ES_API);
+		const EGLint ca[] = { EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE };
+		g_ctx = p_eglCreateContext(g_dpy, g_cfg, EGL_NO_CONTEXT, ca);
+		if (!g_ctx) { LOGE("eglCreateContext failed: %04x", p_eglGetError()); goto done; }
+	}
+	if (!g_surf && !make_surface()) goto done;
+	if (!p_eglMakeCurrent(g_dpy, g_surf, g_surf, g_ctx)) { LOGE("eglMakeCurrent failed: %04x", p_eglGetError()); goto done; }
+	if (!open_gl4es()) goto done;
+	{
+		const char *(*gs)(int) = jaggl_glsym("glGetString");
+		if (gs) LOGI("GL_VENDOR=%s GL_RENDERER=%s GL_VERSION=%s", gs(0x1F00), gs(0x1F01), gs(0x1F02));
+	}
+	result = (jlong)(intptr_t)g_ctx;
+done:
+	pthread_mutex_unlock(&g_lock);
+	return result;
+}
+
+JNIEXPORT jboolean JNICALL Java_jaggl_OpenGL_attachPeer(JNIEnv *env, jobject self) {
+	if (!g_ctx || !g_surf) return JNI_FALSE;
+	return p_eglMakeCurrent(g_dpy, g_surf, g_surf, g_ctx) ? JNI_TRUE : JNI_FALSE;
+}
+JNIEXPORT void JNICALL Java_jaggl_OpenGL_detachPeer(JNIEnv *env, jobject self) {
+	if (g_dpy) p_eglMakeCurrent(g_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+}
+JNIEXPORT jboolean JNICALL Java_jaggl_OpenGL_arePbuffersAvailable(JNIEnv *env, jobject self) { return JNI_FALSE; }
+JNIEXPORT jlong JNICALL Java_jaggl_OpenGL_createPbuffer(JNIEnv *env, jobject self, jint w, jint h) { return 0; }
+JNIEXPORT void JNICALL Java_jaggl_OpenGL_releasePbuffer(JNIEnv *env, jobject self, jlong p) {}
+JNIEXPORT void JNICALL Java_jaggl_OpenGL_setPbuffer(JNIEnv *env, jobject self, jlong p) {}
+JNIEXPORT jlong JNICALL Java_jaggl_OpenGL_prepareSurface(JNIEnv *env, jobject self, jobject canvas) { return g_surf ? (jlong)(intptr_t)g_surf : 1; }
+JNIEXPORT void JNICALL Java_jaggl_OpenGL_releaseSurface(JNIEnv *env, jobject self, jobject canvas, jlong s) {}
+JNIEXPORT jboolean JNICALL Java_jaggl_OpenGL_setSurface(JNIEnv *env, jobject self, jlong s) {
+	if (!g_ctx || !g_surf) return JNI_FALSE;
+	return p_eglMakeCurrent(g_dpy, g_surf, g_surf, g_ctx) ? JNI_TRUE : JNI_FALSE;
+}
+JNIEXPORT void JNICALL Java_jaggl_OpenGL_surfaceResized(JNIEnv *env, jobject self, jlong s) {}
+JNIEXPORT void JNICALL Java_jaggl_OpenGL_setSwapInterval(JNIEnv *env, jobject self, jint i) { if (g_dpy) p_eglSwapInterval(g_dpy, i); }
+JNIEXPORT void JNICALL Java_jaggl_OpenGL_swapBuffers(JNIEnv *env, jobject self, jlong s) {
+	if (!g_surf) return;
+	if (!p_eglSwapBuffers(g_dpy, g_surf)) {
+		EGLint e = p_eglGetError();
+		if (g_swapCalls++ < 5) LOGE("eglSwapBuffers failed: %04x", e);
+	}
+}
+JNIEXPORT void JNICALL Java_jaggl_OpenGL_release(JNIEnv *env, jobject self) {
+	if (g_dpy) p_eglMakeCurrent(g_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+}
+
+/* ---- jaclib memory natives ---- */
+JNIEXPORT jlong JNICALL Java_jaclib_memory_DirectBufferHelper_getDirectBufferAddress(JNIEnv *env, jclass c, jobject bb) {
+	return (jlong)(intptr_t)(*env)->GetDirectBufferAddress(env, bb);
+}
+JNIEXPORT void JNICALL Java_jaclib_memory_NativeBuffer_get(JNIEnv *env, jobject self, jlong addr, jbyteArray arr, jint arrOff, jint memOff, jint len) {
+	(*env)->SetByteArrayRegion(env, arr, arrOff, len, (const jbyte *)(intptr_t)(addr + memOff));
+}
+JNIEXPORT void JNICALL Java_jaclib_memory_NativeBuffer_put(JNIEnv *env, jobject self, jlong addr, jbyteArray arr, jint arrOff, jint memOff, jint len) {
+	(*env)->GetByteArrayRegion(env, arr, arrOff, len, (jbyte *)(intptr_t)(addr + memOff));
+}
+JNIEXPORT jint JNICALL Java_jaclib_memory_Stream_floatToRawIntBits(JNIEnv *env, jclass c, jfloat f) {
+	union { float f; int32_t i; } u; u.f = f; return u.i;
+}
+JNIEXPORT jbyte JNICALL Java_jaclib_memory_Stream_getLSB(JNIEnv *env, jclass c, jint i) { return (jbyte)(i & 0xff); }
+
+/* NativeHeap: a table of independently malloc'd buffers; `peer` (long field) holds the table. */
+typedef struct { void **buf; int cap; } Heap;
+static jfieldID heap_peer(JNIEnv *env, jobject self) {
+	static jfieldID f;
+	if (!f) f = (*env)->GetFieldID(env, (*env)->GetObjectClass(env, self), "peer", "J");
+	return f;
+}
+static Heap *heap_of(JNIEnv *env, jobject self) { return (Heap *)(intptr_t)(*env)->GetLongField(env, self, heap_peer(env, self)); }
+
+JNIEXPORT void JNICALL Java_jaclib_memory_heap_NativeHeap_allocateHeap(JNIEnv *env, jobject self, jint size) {
+	Heap *h = calloc(1, sizeof(Heap));
+	h->cap = 64; h->buf = calloc(h->cap, sizeof(void *));
+	(*env)->SetLongField(env, self, heap_peer(env, self), (jlong)(intptr_t)h);
+}
+JNIEXPORT void JNICALL Java_jaclib_memory_heap_NativeHeap_deallocateHeap(JNIEnv *env, jobject self) {
+	Heap *h = heap_of(env, self);
+	if (!h) return;
+	for (int i = 0; i < h->cap; i++) free(h->buf[i]);
+	free(h->buf); free(h);
+	(*env)->SetLongField(env, self, heap_peer(env, self), 0);
+}
+JNIEXPORT jint JNICALL Java_jaclib_memory_heap_NativeHeap_allocateBuffer(JNIEnv *env, jobject self, jint size, jboolean zero) {
+	Heap *h = heap_of(env, self);
+	if (!h) return -1;
+	int id = -1;
+	for (int i = 0; i < h->cap; i++) if (!h->buf[i]) { id = i; break; }
+	if (id < 0) {
+		id = h->cap; h->cap *= 2;
+		h->buf = realloc(h->buf, h->cap * sizeof(void *));
+		memset(h->buf + id, 0, (h->cap - id) * sizeof(void *));
+	}
+	void *m = NULL;
+	if (posix_memalign(&m, 16, size > 0 ? size : 16) != 0) return -1;
+	memset(m, 0, size > 0 ? size : 16);
+	h->buf[id] = m;
+	return id;
+}
+JNIEXPORT void JNICALL Java_jaclib_memory_heap_NativeHeap_deallocateBuffer(JNIEnv *env, jobject self, jint id) {
+	Heap *h = heap_of(env, self);
+	if (h && id >= 0 && id < h->cap) { free(h->buf[id]); h->buf[id] = NULL; }
+}
+JNIEXPORT jlong JNICALL Java_jaclib_memory_heap_NativeHeap_getBufferAddress(JNIEnv *env, jobject self, jint id) {
+	Heap *h = heap_of(env, self);
+	return (h && id >= 0 && id < h->cap) ? (jlong)(intptr_t)h->buf[id] : 0;
+}
+JNIEXPORT void JNICALL Java_jaclib_memory_heap_NativeHeap_copy(JNIEnv *env, jobject self, jlong dst, jlong src, jint n) {
+	memmove((void *)(intptr_t)dst, (const void *)(intptr_t)src, n);
+}
+JNIEXPORT void JNICALL Java_jaclib_memory_heap_NativeHeap_put(JNIEnv *env, jobject self, jint id, jbyteArray arr, jint arrOff, jint memOff, jint len) {
+	Heap *h = heap_of(env, self);
+	if (h && id >= 0 && id < h->cap && h->buf[id]) (*env)->GetByteArrayRegion(env, arr, arrOff, len, (jbyte *)h->buf[id] + memOff);
+}
+JNIEXPORT void JNICALL Java_jaclib_memory_heap_NativeHeap_get(JNIEnv *env, jobject self, jint id, jbyteArray arr, jint arrOff, jint memOff, jint len) {
+	Heap *h = heap_of(env, self);
+	if (h && id >= 0 && id < h->cap && h->buf[id]) (*env)->SetByteArrayRegion(env, arr, arrOff, len, (const jbyte *)h->buf[id] + memOff);
+}
