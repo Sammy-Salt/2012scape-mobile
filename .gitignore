@@ -10,3 +10,4 @@ app_pojavlauncher/.cxx/
 .vs/
 app_pojavlauncher/src/main/assets/singlerp/
 app_pojavlauncher/src/main/assets/dev/compat.jar
+app_pojavlauncher/src/main/jni/gl4es_up/

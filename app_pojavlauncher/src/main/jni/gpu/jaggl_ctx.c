@@ -86,9 +86,19 @@ static void *open_gl4es(void) {
 	setenv("LIBGL_NOBANNER", "1", 0);
 	const char *dir = getenv("POJAV_NATIVEDIR");
 	char path[1024];
-	void *h = dlopen("libgl4es_114.so", RTLD_NOW | RTLD_GLOBAL);
-	if (!h && dir) { snprintf(path, sizeof path, "%s/libgl4es_114.so", dir); h = dlopen(path, RTLD_NOW | RTLD_GLOBAL); }
-	if (!h) { LOGE("cannot load libgl4es_114.so: %s", dlerror()); return NULL; }
+	setenv("LIBGL_LOGSHADERERROR", "1", 0);
+	// our own build of upstream gl4es first (the bundled libgl4es_114.so is a modified fork), then the bundled one
+	void *h = dlopen("libgl4es_gpu.so", RTLD_NOW | RTLD_GLOBAL);
+	if (!h && dir) { snprintf(path, sizeof path, "%s/libgl4es_gpu.so", dir); h = dlopen(path, RTLD_NOW | RTLD_GLOBAL); }
+	const char *which = "libgl4es_gpu.so";
+	if (!h) {
+		LOGE("libgl4es_gpu.so not loadable (%s), using libgl4es_114.so", dlerror());
+		which = "libgl4es_114.so";
+		h = dlopen("libgl4es_114.so", RTLD_NOW | RTLD_GLOBAL);
+		if (!h && dir) { snprintf(path, sizeof path, "%s/libgl4es_114.so", dir); h = dlopen(path, RTLD_NOW | RTLD_GLOBAL); }
+	}
+	if (!h) { LOGE("cannot load gl4es: %s", dlerror()); return NULL; }
+	LOGI("gl4es: %s", which);
 	void (*setgpa)(void *) = dlsym(h, "set_getprocaddress");
 	if (setgpa) setgpa((void *)p_eglGetProcAddress);
 	g_gl4es = h;

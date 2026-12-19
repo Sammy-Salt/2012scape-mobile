@@ -54,6 +54,95 @@ LOCAL_SRC_FILES := \
     utils.c
 include $(BUILD_SHARED_LIBRARY)
 
+# gl4es built from upstream ptitSeb/gl4es (commit pinned in .github/workflows/android.yml and scripts/fetch-gl4es.sh),
+# used only by the GPU drawing path (libjaggl.so loads libgl4es_gpu.so). The prebuilt libgl4es_114.so stays for everything else.
+GL4ES_UP := $(LOCAL_PATH)/gl4es_up
+ifneq ($(wildcard $(GL4ES_UP)/src/gl/gl4es.c),)
+include $(CLEAR_VARS)
+LOCAL_MODULE := gl4es_gpu
+LOCAL_C_INCLUDES := $(GL4ES_UP)/include $(GL4ES_UP)/src
+LOCAL_SRC_FILES := \
+    gpu/gl4es_log.c \
+    gl4es_up/src/gl/arbconverter.c \
+    gl4es_up/src/gl/arbgenerator.c \
+    gl4es_up/src/gl/arbhelper.c \
+    gl4es_up/src/gl/arbparser.c \
+    gl4es_up/src/gl/array.c \
+    gl4es_up/src/gl/blend.c \
+    gl4es_up/src/gl/blit.c \
+    gl4es_up/src/gl/buffers.c \
+    gl4es_up/src/gl/build_info.c \
+    gl4es_up/src/gl/debug.c \
+    gl4es_up/src/gl/decompress.c \
+    gl4es_up/src/gl/depth.c \
+    gl4es_up/src/gl/directstate.c \
+    gl4es_up/src/gl/drawing.c \
+    gl4es_up/src/gl/enable.c \
+    gl4es_up/src/gl/envvars.c \
+    gl4es_up/src/gl/eval.c \
+    gl4es_up/src/gl/face.c \
+    gl4es_up/src/gl/fog.c \
+    gl4es_up/src/gl/fpe.c \
+    gl4es_up/src/gl/fpe_cache.c \
+    gl4es_up/src/gl/fpe_shader.c \
+    gl4es_up/src/gl/framebuffers.c \
+    gl4es_up/src/gl/gl_lookup.c \
+    gl4es_up/src/gl/getter.c \
+    gl4es_up/src/gl/gl4es.c \
+    gl4es_up/src/gl/glstate.c \
+    gl4es_up/src/gl/hint.c \
+    gl4es_up/src/gl/init.c \
+    gl4es_up/src/gl/light.c \
+    gl4es_up/src/gl/line.c \
+    gl4es_up/src/gl/list.c \
+    gl4es_up/src/gl/listdraw.c \
+    gl4es_up/src/gl/listrl.c \
+    gl4es_up/src/gl/loader.c \
+    gl4es_up/src/gl/logs.c \
+    gl4es_up/src/gl/matrix.c \
+    gl4es_up/src/gl/matvec.c \
+    gl4es_up/src/gl/oldprogram.c \
+    gl4es_up/src/gl/pixel.c \
+    gl4es_up/src/gl/planes.c \
+    gl4es_up/src/gl/pointsprite.c \
+    gl4es_up/src/gl/preproc.c \
+    gl4es_up/src/gl/program.c \
+    gl4es_up/src/gl/queries.c \
+    gl4es_up/src/gl/raster.c \
+    gl4es_up/src/gl/render.c \
+    gl4es_up/src/gl/samplers.c \
+    gl4es_up/src/gl/shader.c \
+    gl4es_up/src/gl/shaderconv.c \
+    gl4es_up/src/gl/shader_hacks.c \
+    gl4es_up/src/gl/stack.c \
+    gl4es_up/src/gl/stencil.c \
+    gl4es_up/src/gl/string_utils.c \
+    gl4es_up/src/gl/stubs.c \
+    gl4es_up/src/gl/texenv.c \
+    gl4es_up/src/gl/texgen.c \
+    gl4es_up/src/gl/texture.c \
+    gl4es_up/src/gl/texture_compressed.c \
+    gl4es_up/src/gl/texture_params.c \
+    gl4es_up/src/gl/texture_read.c \
+    gl4es_up/src/gl/texture_3d.c \
+    gl4es_up/src/gl/uniform.c \
+    gl4es_up/src/gl/vertexattrib.c \
+    gl4es_up/src/gl/wrap/gl4eswraps.c \
+    gl4es_up/src/gl/wrap/gles.c \
+    gl4es_up/src/gl/wrap/glstub.c \
+    gl4es_up/src/gl/math/matheval.c \
+    gl4es_up/src/glx/hardext.c \
+    gl4es_up/src/glx/glx.c \
+    gl4es_up/src/glx/lookup.c \
+    gl4es_up/src/glx/gbm.c \
+    gl4es_up/src/glx/streaming.c
+LOCAL_CFLAGS += -std=gnu99 -O2 -funwind-tables -fvisibility=hidden -include $(LOCAL_PATH)/gpu/gl4es_log.h
+LOCAL_CFLAGS += -DANDROID -DNOX11 -DNO_GBM -DDEFAULT_ES=2
+LOCAL_CFLAGS += -Wno-typedef-redefinition -Wno-dangling-else -Wno-implicit-function-declaration -Wno-int-conversion
+LOCAL_LDLIBS := -llog -ldl -lm
+include $(BUILD_SHARED_LIBRARY)
+endif
+
 include $(CLEAR_VARS)
 LOCAL_MODULE := jaggl
 LOCAL_LDLIBS := -ldl -llog -landroid
