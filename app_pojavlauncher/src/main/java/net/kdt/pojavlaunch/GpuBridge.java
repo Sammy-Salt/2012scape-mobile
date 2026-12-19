@@ -28,6 +28,12 @@ public final class GpuBridge {
         return loaded && nativeHasSurface();
     }
 
+    /** Number of frames the game has presented to the GPU view so far. */
+    public static long swapCount() {
+        return loaded ? nativeSwapCount() : 0;
+    }
+
+    private static native long nativeSwapCount();
     private static native void nativeSetSurface(Surface s);
     private static native boolean nativeHasSurface();
 }

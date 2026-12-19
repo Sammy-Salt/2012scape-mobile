@@ -44,6 +44,7 @@ public class AWTCanvasView extends TextureView implements TextureView.SurfaceTex
     public static volatile boolean showStats = false;
     /** GPU drawing: the game is drawn by a SurfaceView underneath, so this view stays transparent (only stats are drawn). */
     public static volatile boolean gpuMode = false;
+    private long lastGpuSwaps;
 
     public AWTCanvasView(Context ctx) {
         this(ctx, null);
@@ -159,8 +160,13 @@ public class AWTCanvasView extends TextureView implements TextureView.SurfaceTex
                     double secs = (now - statStart) / NANOS;
                     double pollRate = polls / secs;
                     double frameRate = newFrames / secs;
+                    if (gpuMode) {
+                        long sw = GpuBridge.swapCount();
+                        frameRate = (sw - lastGpuSwaps) / secs;
+                        lastGpuSwaps = sw;
+                    }
                     double bridgeCpuPerFrame = bridgeCpuNs / 1e6 / Math.max(1, newFrames);
-                    statLine = String.format(Locale.US, "game %.1f fps | poll %.0f/s | bridge %.2f ms/poll",
+                    statLine = String.format(Locale.US, (gpuMode ? "GPU game %.1f fps" : "game %.1f fps") + " | poll %.0f/s | bridge %.2f ms/poll",
                             frameRate, pollRate, bridgeWallNs / 1e6 / Math.max(1, polls));
                     statLine2 = String.format(Locale.US, "bridge CPU %.1f ms/s (%.2f ms/frame) | blit %.2f ms/frame | %dx%d",
                             bridgeCpuNs / 1e6 / secs, bridgeCpuPerFrame,
@@ -175,6 +181,7 @@ public class AWTCanvasView extends TextureView implements TextureView.SurfaceTex
                 // so we stop paying for a full-screen read + compare at full rate for a picture that is not
                 // changing. The next real frame resets the poll rate immediately.
                 long pollIntervalNanos = idlePolls > 20 ? Math.max(50_000_000L, frameTimeNanos) : frameTimeNanos;
+                if (gpuMode) pollIntervalNanos = 250_000_000L; // the GPU view draws the game; this view only shows the stats
                 nextDeadline += pollIntervalNanos;
                 long sleepTime = nextDeadline - now;
                 if (sleepTime > 0) {

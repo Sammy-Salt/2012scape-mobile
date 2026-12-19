@@ -64,6 +64,7 @@ static EGLContext g_ctx;
 static EGLSurface g_surf;
 static void *g_gl4es;
 static int g_swapCalls;
+static volatile long long g_swaps;
 static int g_es = 2;
 
 static int load_egl(void) {
@@ -147,6 +148,10 @@ JNIEXPORT void JNICALL Java_net_kdt_pojavlaunch_GpuBridge_nativeSetSurface(JNIEn
 	pthread_mutex_unlock(&g_lock);
 }
 
+JNIEXPORT jlong JNICALL Java_net_kdt_pojavlaunch_GpuBridge_nativeSwapCount(JNIEnv *env, jclass cls) {
+	return g_swaps;
+}
+
 JNIEXPORT jboolean JNICALL Java_net_kdt_pojavlaunch_GpuBridge_nativeHasSurface(JNIEnv *env, jclass cls) {
 	return g_window != NULL;
 }
@@ -228,7 +233,8 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_surfaceResized(JNIEnv *env, jobject sel
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_setSwapInterval(JNIEnv *env, jobject self, jint i) { if (g_dpy) p_eglSwapInterval(g_dpy, i); }
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_swapBuffers(JNIEnv *env, jobject self, jlong s) {
 	if (!g_surf) return;
-	if (!p_eglSwapBuffers(g_dpy, g_surf)) {
+	if (p_eglSwapBuffers(g_dpy, g_surf)) { g_swaps++; return; }
+	{
 		EGLint e = p_eglGetError();
 		if (g_swapCalls++ < 5) LOGE("eglSwapBuffers failed: %04x", e);
 	}
