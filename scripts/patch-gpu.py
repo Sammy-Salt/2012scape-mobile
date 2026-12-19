@@ -96,4 +96,12 @@ if s.count(old) != 1:
     raise SystemExit("renderer fallback catch not found")
 s = s.replace(old, "\t\t\t\t} catch (Throwable throwable_14) {\n\t\t\t\t\tSystem.out.println(\"[gpu] renderer \" + renderType + \" failed, falling back\");\n\t\t\t\t\tthrowable_14.printStackTrace(System.out);\n\t\t\t\t\tint i_9 = Class393", 1)
 p.write_text(s)
+# 4. offline mode forces the software renderer (safe mode); not when the GPU setting is on
+p = root / "IndexLoaders.java"
+s = p.read_text()
+old = 'client.aBool7465 = Boolean.getBoolean("darkan.singlePlayer") || Class393.preferences.safeMode.getValue() == 1;'
+if s.count(old) != 1:
+    raise SystemExit("safe mode switch not found")
+s = s.replace(old, 'client.aBool7465 = !Boolean.getBoolean("darkan.gpu") && (Boolean.getBoolean("darkan.singlePlayer") || Class393.preferences.safeMode.getValue() == 1);')
+p.write_text(s)
 print("gpu patch applied")

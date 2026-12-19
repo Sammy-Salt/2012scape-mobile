@@ -42,6 +42,8 @@ public class AWTCanvasView extends TextureView implements TextureView.SurfaceTex
 
     /** Optional on-screen performance numbers (Settings > Advanced). Off unless the user turns it on. */
     public static volatile boolean showStats = false;
+    /** GPU drawing: the game is drawn by a SurfaceView underneath, so this view stays transparent (only stats are drawn). */
+    public static volatile boolean gpuMode = false;
 
     public AWTCanvasView(Context ctx) {
         this(ctx, null);
@@ -129,8 +131,12 @@ public class AWTCanvasView extends TextureView implements TextureView.SurfaceTex
                     try {
                         canvas = surface.lockCanvas(null);
                         if (canvas != null) {
-                            rgbArrayBitmap.setPixels(rgbArray, 0, AWT_CANVAS_WIDTH, 0, 0, AWT_CANVAS_WIDTH, AWT_CANVAS_HEIGHT);
-                            canvas.drawBitmap(rgbArrayBitmap, 0, 0, paint);
+                            if (gpuMode) {
+                                canvas.drawColor(0, android.graphics.PorterDuff.Mode.CLEAR);
+                            } else {
+                                rgbArrayBitmap.setPixels(rgbArray, 0, AWT_CANVAS_WIDTH, 0, 0, AWT_CANVAS_WIDTH, AWT_CANVAS_HEIGHT);
+                                canvas.drawBitmap(rgbArrayBitmap, 0, 0, paint);
+                            }
                             if (showStats && statLine != null) {
                                 canvas.drawText(statLine, 12f, textPaint.getTextSize() + 6f, textPaint);
                                 canvas.drawText(statLine2, 12f, textPaint.getTextSize() * 2f + 10f, textPaint);

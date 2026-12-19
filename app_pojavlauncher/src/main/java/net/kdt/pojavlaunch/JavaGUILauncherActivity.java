@@ -526,7 +526,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
         parent.addView(sv, parent.indexOfChild(mTextureView),
                 new androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(
                         (androidx.constraintlayout.widget.ConstraintLayout.LayoutParams) mTextureView.getLayoutParams()));
-        mTextureView.setAlpha(0f);
+        AWTCanvasView.gpuMode = true;
         sv.getHolder().setFixedSize(AWTCanvasView.AWT_CANVAS_WIDTH, AWTCanvasView.AWT_CANVAS_HEIGHT);
         sv.getHolder().addCallback(new android.view.SurfaceHolder.Callback() {
             @Override public void surfaceCreated(android.view.SurfaceHolder h) {
