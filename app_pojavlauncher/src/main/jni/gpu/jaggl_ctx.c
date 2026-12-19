@@ -83,6 +83,40 @@ static JagglStatePair g_framebufferBindings[4];
 static JagglStatePair g_renderbufferBindings[2];
 unsigned long long jg_skipped;
 
+/* Per-wrapper GL profile. __COUNTER__ assigns each generated JNI wrapper a stable
+ * slot at compile time, avoiding string hashing or table lookup on every GL call. */
+#define JG_PROFILE_SLOTS 512
+typedef struct { const char *name; unsigned long long ns, calls; } JagglCallProfile;
+static JagglCallProfile g_callProfile[JG_PROFILE_SLOTS];
+
+void jg_record_call(unsigned int id, const char *name, unsigned long long ns, int is_draw) {
+	if (id >= JG_PROFILE_SLOTS) return;
+	JagglCallProfile *p = &g_callProfile[id];
+	if (!p->name) p->name = name;
+	p->ns += ns;
+	p->calls++;
+}
+
+void jg_report_call_profile(void) {
+	unsigned int best[8];
+	for (int k = 0; k < 8; k++) {
+		best[k] = JG_PROFILE_SLOTS;
+		for (unsigned int i = 0; i < JG_PROFILE_SLOTS; i++) {
+			if (!g_callProfile[i].calls) continue;
+			int used = 0;
+			for (int j = 0; j < k; j++) if (best[j] == i) used = 1;
+			if (used) continue;
+			if (best[k] == JG_PROFILE_SLOTS || g_callProfile[i].ns > g_callProfile[best[k]].ns) best[k] = i;
+		}
+	}
+	for (int k = 0; k < 8; k++) {
+		unsigned int i = best[k];
+		if (i == JG_PROFILE_SLOTS) break;
+		LOGI("glprof: %s | %.3f ms | %llu calls", g_callProfile[i].name, g_callProfile[i].ns / 1e6, g_callProfile[i].calls);
+	}
+	memset(g_callProfile, 0, sizeof(g_callProfile));
+}
+
 static int state_pair_check(JagglStatePair *pairs, int count, int key, int value) {
 	int free_slot = -1;
 	for (int i = 0; i < count; i++) {
@@ -344,7 +378,7 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_swapBuffers(JNIEnv *env, jobject self, 
 				LOGI("perf: %.1f fps | per frame: %.1f ms in GL calls (%.1f ms in %.0f draws, %.0f other calls) | %.0f redundant state calls skipped/frame | %.1f ms waiting in swap | %.1f ms everything else on this thread",
 					frames / secs, jg_gl_ns / 1e6 / frames, jg_draw_ns / 1e6 / frames, jg_draws / frames, (jg_calls - jg_draws) / frames,
 					(double)jg_skipped / frames, g_swapNs / 1e6 / frames, 1000.0 * secs / frames - (jg_gl_ns + g_swapNs) / 1e6 / frames);
-			jg_gl_ns = jg_draw_ns = jg_calls = jg_draws = jg_skipped = 0; g_swapNs = 0; g_statStart = t1; g_statSwaps = g_swaps;
+			jg_report_call_profile(); jg_gl_ns = jg_draw_ns = jg_calls = jg_draws = jg_skipped = 0; g_swapNs = 0; g_statStart = t1; g_statSwaps = g_swaps;
 		}
 		return;
 	}
