@@ -293,6 +293,7 @@ void *jaggl_glsym(const char *name) {
 static int g_want_rt, g_rt_disabled, g_rt_ctx_ok;
 static volatile unsigned long long g_rt_swapNs;
 
+static int g_rt_ctx_error, g_rt_release_error;
 static int rt_special(unsigned id, char *rec, uint64_t *ret) {
 	switch (id) {
 	case 0x7001: {   /* present the frame */
@@ -303,8 +304,16 @@ static int rt_special(unsigned id, char *rec, uint64_t *ret) {
 		jg_rt_frame_done();
 		return 0;
 	}
-	case 0x7002: g_rt_ctx_ok = p_eglMakeCurrent(g_dpy, g_surf, g_surf, g_ctx) ? 1 : 0; return 0;
-	case 0x7003: p_eglMakeCurrent(g_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT); return 1;
+	case 0x7002:
+		g_rt_ctx_ok = p_eglMakeCurrent(g_dpy, g_surf, g_surf, g_ctx) ? 1 : 0;
+		g_rt_ctx_error = g_rt_ctx_ok ? 0 : p_eglGetError();
+		return 0;
+	case 0x7003:
+		if (!p_eglMakeCurrent(g_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT))
+			g_rt_release_error = p_eglGetError();
+		else
+			g_rt_release_error = 0;
+		return 1;
 	case 0x7004: *ret = (uint64_t)g_rt_ctx_ok; return 0;
 	}
 	return 0;
@@ -312,10 +321,20 @@ static int rt_special(unsigned id, char *rec, uint64_t *ret) {
 static void rt_log(const char *msg) { LOGI("sync calls per frame (top): %s", msg); }
 
 /* Give the GL context back to the game thread (before any call that touches the context or surface). */
+static int rt_restore_game_context(const char *where) {
+	if (!g_ctx || !g_surf) return 1;
+	if (p_eglMakeCurrent(g_dpy, g_surf, g_surf, g_ctx)) return 1;
+	int e = p_eglGetError();
+	LOGE("%s: game-thread eglMakeCurrent failed: %04x", where, e);
+	return 0;
+}
 static void rt_halt(void) {
 	if (!jg_rt_on) return;
+	g_rt_release_error = 0;
 	jg_rt_stop();
-	if (g_ctx && g_surf) p_eglMakeCurrent(g_dpy, g_surf, g_surf, g_ctx);
+	if (g_rt_release_error)
+		LOGE("render thread: eglMakeCurrent release failed: %04x", g_rt_release_error);
+	rt_restore_game_context("render-thread shutdown");
 }
 void jg_rt_fallback(const char *why) {
 	LOGE("render thread switched off: %s", why);
@@ -324,11 +343,29 @@ void jg_rt_fallback(const char *why) {
 }
 static void rt_try_start(void) {
 	jg_rt_special = rt_special; jg_rt_log = rt_log;
-	p_eglMakeCurrent(g_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
-	if (!jg_rt_start()) { p_eglMakeCurrent(g_dpy, g_surf, g_surf, g_ctx); g_rt_disabled = 1; LOGE("render thread: could not start"); return; }
+	g_rt_ctx_ok = 0;
+	g_rt_ctx_error = 0;
+	g_rt_release_error = 0;
+	if (!p_eglMakeCurrent(g_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT)) {
+		int e = p_eglGetError();
+		LOGE("render thread: game-thread context release failed: %04x; keeping render thread disabled", e);
+		g_rt_disabled = 1;
+		return;
+	}
+	if (!jg_rt_start()) {
+		LOGE("render thread: pthread_create failed");
+		g_rt_disabled = 1;
+		rt_restore_game_context("thread creation fallback");
+		return;
+	}
 	char *rec = jg_rt_alloc(0x7004, 0, 0, NULL);
 	jg_rt_sync(rec);
-	if (!jg_rt_ret) { LOGE("render thread: could not make the GL context current"); g_rt_disabled = 1; rt_halt(); return; }
+	if (!jg_rt_ret) {
+		LOGE("render thread: context acquisition failed on worker (EGL error %04x); disabling worker", g_rt_ctx_error);
+		g_rt_disabled = 1;
+		rt_halt();
+		return;
+	}
 	LOGI("render thread on: GL calls now run on their own thread");
 }
 
