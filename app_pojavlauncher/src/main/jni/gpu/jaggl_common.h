@@ -15,6 +15,7 @@ int jaggl_cache_active_texture(int texture);
 int jaggl_cache_bind_texture(int target, int texture);
 int jaggl_cache_bind_buffer(int target, int buffer);
 int jaggl_cache_use_program(int program);
+int jaggl_cache_uniform(int location, int type, const uint32_t *values, int count);
 int jaggl_cache_bind_framebuffer(int target, int framebuffer);
 int jaggl_cache_bind_renderbuffer(int target, int renderbuffer);
 void jaggl_cache_reset(void);
