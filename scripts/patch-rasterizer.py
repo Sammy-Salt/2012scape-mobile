@@ -109,53 +109,32 @@ if triangle.count("_inv") < 3:
     raise SystemExit("triangle reciprocal optimization did not apply")
 
 # Keep the destination row as an integer throughout each scanline run.
-# Use literal line transformations here: upstream indentation/formatting varies,
-# and the previous regex incorrectly rejected valid loop headers.
-lines = triangle.splitlines()
-patched_lines = []
-header_count = 0
-call_count = 0
-tail_increment_count = 0
+# Use exact source anchors rather than a broad whitespace regex: this upstream
+# file is decompiled Java with stable tab indentation.
+for edge in ("f_510", "f_610"):
+    old = f"for (f_410 = anIntArray1685[(int) f_410]; --{edge} >= 0.0F; f_410 += anInt1705) {{"
+    new = (
+        "int i_scanline = anIntArray1685[(int) f_410];\\n"
+        "\\t\\t\\t\\t\\t\\tf_410 = i_scanline;\\n"
+        f"\\t\\t\\t\\t\\t\\tfor (; --{edge} >= 0.0F; f_410 += anInt1705, i_scanline += anInt1705) {{"
+    )
+    if triangle.count(old) != 2:
+        raise SystemExit(f"expected two {edge} scanline loops, found {triangle.count(old)}")
+    triangle = triangle.replace(old, new)
 
-for line in lines:
-    stripped = line.lstrip()
-    indent = line[:len(line) - len(stripped)]
+old_call = ", (int) f_410,"
+if triangle.count(old_call) != 8:
+    raise SystemExit(f"expected eight scanline destination casts, found {triangle.count(old_call)}")
+triangle = triangle.replace(old_call, ", i_scanline,")
 
-    if stripped.startswith("for (f_410 = anIntArray1685[(int) f_410]; --") and "f_410 += anInt1705)" in stripped:
-        edge = "f_510" if "--f_510" in stripped else "f_610" if "--f_610" in stripped else None
-        if edge is None:
-            raise SystemExit("unexpected scanline loop counter")
-        patched_lines.append(indent + "int i_scanline = anIntArray1685[(int) f_410];")
-        patched_lines.append(indent + "f_410 = i_scanline;")
-        # The lookup above replaces the loop's own initializer; keeping it would index the table twice.
-        header = line.replace("for (f_410 = anIntArray1685[(int) f_410]; ", "for (; ", 1)
-        header = header.replace("; f_410 += anInt1705)", "; f_410 += anInt1705, i_scanline += anInt1705)", 1)
-        if header == line or "anIntArray1685" in header:
-            raise SystemExit("scanline loop header was not rewritten")
-        patched_lines.append(header)
-        header_count += 1
-        continue
-
-    if "method2434(" in line and ", (int) f_410," in line:
-        line = line.replace(", (int) f_410,", ", i_scanline,", 1)
-        call_count += 1
-
-    if stripped == "f_410 += anInt1705;":
-        patched_lines.append(line)
-        patched_lines.append(indent + "i_scanline += anInt1705;")
-        tail_increment_count += 1
-        continue
-
-    patched_lines.append(line)
-
-if header_count != 4:
-    raise SystemExit(f"expected four scanline loop headers, converted {header_count}")
-if call_count != 8:
-    raise SystemExit(f"expected eight scanline calls, converted {call_count}")
-if tail_increment_count != 4:
-    raise SystemExit(f"expected four scanline tail increments, converted {tail_increment_count}")
-
-triangle = "\n".join(patched_lines) + ("\n" if triangle.endswith("\n") else "")
+old_increment = "\\t\\t\\t\\t\\t\\t\\tf_410 += anInt1705;"
+new_increment = (
+    old_increment + "\\n"
+    "\\t\\t\\t\\t\\t\\t\\ti_scanline += anInt1705;"
+)
+if triangle.count(old_increment) != 4:
+    raise SystemExit(f"expected four while-loop row increments, found {triangle.count(old_increment)}")
+triangle = triangle.replace(old_increment, new_increment)
 
 source = source[:triangle_start] + triangle + source[triangle_end:]
 
