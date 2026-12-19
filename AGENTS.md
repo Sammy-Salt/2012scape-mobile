@@ -20,9 +20,12 @@
 - Measure; report measured vs estimated. Separate commits. Report commit hash and build number.
 
 ## Build / verification
-- No Android SDK/NDK here. CI: `.github/workflows/android.yml` (workflow id 403988531). Only `workflow_dispatch` runs publish a
-  release (tag `singleplayer-N`): `gh api -X POST repos/Sammy-Salt/2012scape-mobile/actions/workflows/403988531/dispatches -f ref=darkan-singleplayer -F 'inputs[singleplayer]=true'`.
-  Builds take ~8-10 min (two releases appear per dispatch+push; either APK is the same commit).
+- No Android SDK/NDK here. CI: `.github/workflows/android.yml` (workflow id 403988531). Pushes and manual runs build the APK;
+  after a successful build, `actions/upload-artifact@v4` uploads `out/2012scape-singleplayer.apk` as
+  `2012scape-singleplayer-build-N` (14-day retention). Download it from the completed Actions run's **Artifacts** section.
+  CI must not create or update GitHub Releases. Manual dispatch:
+  `gh api -X POST repos/Sammy-Salt/2012scape-mobile/actions/workflows/403988531/dispatches -f ref=darkan-singleplayer -F 'inputs[singleplayer]=true'`.
+  Builds take ~8-10 min.
 - Patched client sources can be compiled on the PC against `client.jar` with JDK17; native C can be syntax-checked with host gcc and stub Android headers.
 
 ## Client patch scripts (applied in this order by the asset script)
