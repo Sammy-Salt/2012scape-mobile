@@ -55,6 +55,7 @@
 
 ### Input routing (offline launcher)
 - `scripts/compat/rs/compat/SPMain.java` routes Cacio keyboard events directly to the visible game canvas. It accepts the canvas as a target even when Cacio has marked it non-focusable, enables focus where possible, and uses `KeyboardFocusManager.redispatchEvent` so the focus-manager pre-dispatch filter cannot silently discard events when Loader owns focus. Key id/code/character/modifiers/location are preserved; diagnostics log the destination and key-listener count. Existing mouse-button repair and pointer retargeting remain in place. Device verification still required: confirm login fields accept typing and inspect `[SPMain] key ... -> ...` lines.
+- CI stages the signed build as `out/2012scape-singleplayer.apk`, verifies and publishes that exact APK directly to the `singleplayer-N` release, and does not upload a ZIP-wrapped Actions artifact.
 
 ## Profiling / settings
 - "Show performance stats" (`showStats`) overlay; "Profile the game" (`profileGame`, `scripts/compat/rs/compat/Profiler.java`) samples threads every 15 s — it distorts fps, leave off when benchmarking.
