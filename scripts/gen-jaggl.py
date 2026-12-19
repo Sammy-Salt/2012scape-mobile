@@ -99,7 +99,7 @@ for _, ret, name, plist in natives:
             'GLFN(glLinkProgram, void, (int32_t));',
             'JG_TICK_START;',
             'if (fn) fn(a0);',
-            'jaggl_cache_invalidate_bindings();',
+            'jaggl_cache_invalidate_uniforms();',
             'JG_TICK_END(0);',
         ]
     elif name == 'glShaderSource':
