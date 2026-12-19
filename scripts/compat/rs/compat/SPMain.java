@@ -3,11 +3,6 @@ package rs.compat;
 import java.awt.AWTEvent;
 import java.awt.EventQueue;
 import java.awt.Toolkit;
-import java.awt.Window;
-import java.awt.Component;
-import java.awt.Container;
-import java.awt.KeyboardFocusManager;
-import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.lang.reflect.Method;
 
@@ -76,61 +71,8 @@ public final class SPMain {
         private int logged;
         private int allLogged;
 
-        private int keyLogged;
-
         @Override
         protected void dispatchEvent(AWTEvent event) {
-            if (event instanceof KeyEvent) {
-                KeyEvent k = (KeyEvent) event;
-                Component source = k.getSource() instanceof Component ? (Component) k.getSource() : null;
-                Component target = isGameCanvas(source) ? source : findKeyboardTarget();
-                String from = source == null ? "unknown" : source.getClass().getName();
-                if (target != null) {
-                    try {
-                        // Cacio may report the Loader as focus owner even while the game canvas
-                        // is visible. Make the canvas focusable, but do not depend on native focus
-                        // succeeding: redispatchEvent bypasses the focus-manager pre-dispatch filter.
-                        if (!target.isFocusable()) target.setFocusable(true);
-                        if (KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner() != target) {
-                            target.requestFocusInWindow();
-                        }
-                        KeyEvent forwarded = new KeyEvent(target, k.getID(), k.getWhen(),
-                                k.getModifiers() | k.getModifiersEx(), k.getKeyCode(), k.getKeyChar(),
-                                k.getKeyLocation());
-                        java.awt.event.KeyListener[] listeners = target.getKeyListeners();
-                        int delivered = 0;
-                        for (int i = 0; i < listeners.length; i++) {
-                            java.awt.event.KeyListener listener = listeners[i];
-                            try {
-                                if (forwarded.getID() == KeyEvent.KEY_PRESSED) listener.keyPressed(forwarded);
-                                else if (forwarded.getID() == KeyEvent.KEY_RELEASED) listener.keyReleased(forwarded);
-                                else if (forwarded.getID() == KeyEvent.KEY_TYPED) listener.keyTyped(forwarded);
-                                else continue;
-                                delivered++;
-                                if (keyLogged < 40) {
-                                    System.out.println("[SPMain] key callback " + listener.getClass().getName()
-                                            + " id=" + forwarded.getID() + " char=" + (int) forwarded.getKeyChar());
-                                }
-                            } catch (Throwable listenerError) {
-                                System.out.println("[SPMain] key listener failed " + listener.getClass().getName()
-                                        + ": " + listenerError);
-                            }
-                        }
-                        if (keyLogged++ < 40) {
-                            System.out.println("[SPMain] key direct id=" + k.getID() + " code=" + k.getKeyCode()
-                                    + " char=" + (int) k.getKeyChar() + " -> " + target.getClass().getName()
-                                    + " listeners=" + listeners.length + " delivered=" + delivered);
-                        }
-                    } catch (Throwable t) {
-                        if (keyLogged++ < 40) System.out.println("[SPMain] key dispatch failed: " + t);
-                    }
-                    return;
-                }
-                if (keyLogged++ < 40) {
-                    System.out.println("[SPMain] key id=" + k.getID() + " code=" + k.getKeyCode()
-                            + " char=" + (int) k.getKeyChar() + " on " + from + " (no game canvas)");
-                }
-            }
             if (event instanceof MouseEvent) {
                 MouseEvent e = (MouseEvent) event;
                 int id = e.getID();
@@ -176,61 +118,6 @@ public final class SPMain {
                 event = retarget((MouseEvent) event);
             }
             super.dispatchEvent(event);
-        }
-
-        /**
-         * Find the visible heavyweight game canvas. Cacio currently injects keyboard
-         * events with the outer Loader as their source, bypassing the canvas focus owner.
-         */
-        private Component findKeyboardTarget() {
-            KeyboardFocusManager manager = KeyboardFocusManager.getCurrentKeyboardFocusManager();
-            Component focus = manager.getFocusOwner();
-            if (isGameCanvas(focus)) return focus;
-
-            Component best = null;
-            int bestScore = -1;
-            Window[] windows = Window.getWindows();
-            for (int i = 0; i < windows.length; i++) {
-                Window window = windows[i];
-                if (!window.isShowing()) continue;
-                Component candidate = findCanvas(window);
-                if (candidate != null && canvasScore(candidate) > bestScore) {
-                    best = candidate;
-                    bestScore = canvasScore(candidate);
-                }
-            }
-            return best;
-        }
-
-        private Component findCanvas(Container parent) {
-            Component best = isGameCanvas(parent) ? parent : null;
-            Component[] children = parent.getComponents();
-            for (int i = 0; i < children.length; i++) {
-                Component child = children[i];
-                if (!child.isVisible() || !child.isEnabled()) continue;
-                Component candidate = isGameCanvas(child) ? child : null;
-                if (child instanceof Container) {
-                    Component nested = findCanvas((Container) child);
-                    if (nested != null && (candidate == null
-                            || canvasScore(nested) > canvasScore(candidate))) candidate = nested;
-                }
-                if (candidate != null && (best == null
-                        || canvasScore(candidate) > canvasScore(best))) best = candidate;
-            }
-            return best;
-        }
-
-        private boolean isGameCanvas(Component component) {
-            if (component == null || !component.isShowing() || !component.isEnabled()) return false;
-            String name = component.getClass().getName();
-            return name.indexOf("Canvas") >= 0 && name.indexOf("AWTCanvasView") < 0;
-        }
-
-        private int canvasScore(Component component) {
-            int score = 100;
-            if (component.getKeyListeners().length > 0) score += 30;
-            if (component instanceof java.awt.Canvas) score += 20;
-            return score;
         }
 
         /**
