@@ -64,6 +64,9 @@ LOCAL_C_INCLUDES := $(GL4ES_UP)/include $(GL4ES_UP)/src
 LOCAL_SRC_FILES := \
     gpu/gl4es_log.c \
     gl4es_up/src/gl/arbconverter.c \
+    gl4es_up/src/gl/accum.c \
+    gl4es_up/src/glx/utils.c \
+    gl4es_up/src/glx/glx_stubs.c \
     gl4es_up/src/gl/arbgenerator.c \
     gl4es_up/src/gl/arbhelper.c \
     gl4es_up/src/gl/arbparser.c \
