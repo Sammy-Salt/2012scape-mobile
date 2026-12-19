@@ -61,7 +61,7 @@ for _, ret, name, plist in natives:
             'GLFN(%s, void, (%s));' % (gl, proto),
             'if (fn) {',
             '\\tif (%s(%s)) {' % (helper, check_args),
-            '\\t\\tunsigned long long t0 = jg_now();',
+            '\\t\\tJG_TICK_START;',
             '\\t\\tfn(%s);' % call_args,
             '\\t\\tJG_TICK_END(0);',
             '\\t} else { jg_skipped++; }',
