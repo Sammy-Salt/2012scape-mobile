@@ -20,6 +20,7 @@ int jaggl_cache_bind_framebuffer(int target, int framebuffer);
 int jaggl_cache_bind_renderbuffer(int target, int renderbuffer);
 void jaggl_cache_reset(void);
 void jaggl_cache_invalidate_bindings(void);
+void jaggl_cache_invalidate_uniforms(void);
 extern unsigned long long jg_skipped;
 
 #define GLFN(NAME, RET, ARGS) \
