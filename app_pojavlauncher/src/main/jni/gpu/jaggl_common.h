@@ -35,6 +35,15 @@ static inline unsigned long long jg_now(void) {
 	struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
 	return (unsigned long long)ts.tv_sec * 1000000000ull + ts.tv_nsec;
 }
+#ifndef JG_ENABLE_GL_TIMING
+#define JG_ENABLE_GL_TIMING 0
+#endif
+#if JG_ENABLE_GL_TIMING
+#define JG_TICK_START unsigned long long t0 = jg_now()
 #define JG_TICK_END(IS_DRAW) do { unsigned long long d_ = jg_now() - t0; jg_gl_ns += d_; jg_calls++; if (IS_DRAW) { jg_draw_ns += d_; jg_draws++; } jg_record_call(__COUNTER__, __func__, d_, (IS_DRAW)); } while (0)
+#else
+#define JG_TICK_START
+#define JG_TICK_END(IS_DRAW) do { jg_calls++; if (IS_DRAW) jg_draws++; } while (0)
+#endif
 
 #endif
