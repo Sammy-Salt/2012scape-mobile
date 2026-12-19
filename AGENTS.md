@@ -56,3 +56,5 @@
 - Generated GL JNI wrappers aggregate per-function call counts and elapsed time into compile-time __COUNTER__ slots. This avoids string hashing/table lookup on the hot path; only the top eight functions by accumulated time are logged once per existing 3-second GPU stats interval as [gpu] glprof:.
 - Profile slots reset after each report. Existing total GL/draw timing and state-cache counters remain unchanged.
 - Profiling is diagnostic only; do not interpret its timings as an uninstrumented benchmark. Use the top-call report to choose the next optimization target. No visual settings or renderer defaults changed.
+
+- GPU hot-path timing cleanup: generated JNI wrappers use compile-time `JG_ENABLE_GL_TIMING` (default `0`). Normal builds count draw/other GL calls without calling `clock_gettime` around every GL function or aggregating per-function profiles; the 3-second overlay reports FPS, call counts, skipped state changes, and swap wait. Set `JG_ENABLE_GL_TIMING=1` in `jaggl_common.h` for a diagnostic build. No rendering behavior or quality changes. Verify with Android CI and compare on-device FPS with the prior profile-enabled build.
