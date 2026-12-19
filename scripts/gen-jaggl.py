@@ -68,7 +68,6 @@ for _, ret, name, plist in natives:
             '\\t} else { jg_skipped++; }',
             '}',
         ]
-    elif name == 'glGenProgramARB':
     if name == 'glGenProgramARB':
         special = ['GLFN(glGenProgramsARB, void, (int32_t, unsigned int*));', 'unsigned int id = 0; if (fn) fn(1, &id);', 'return (jint)id;']
     elif name == 'glDeleteProgramARB':
