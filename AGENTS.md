@@ -50,3 +50,9 @@
 - GL redundant-state-call cache (GPU path only): `scripts/gen-jaggl.py` and generated `jaggl_gen.c` skip repeated `glActiveTexture`, `glBindTexture`, `glBindBufferARB`, `glUseProgram`, `glBindFramebufferEXT`, and `glBindRenderbufferEXT` calls before entering gl4es. Texture bindings are tracked by texture unit and target; other bindings are tracked by target. Unsupported texture targets are always forwarded. The cache starts with OpenGL's default active texture unit (unit 0); other bindings are treated as unknown until first set. Object deletion invalidates cached bindings/program state to prevent stale-name reuse. The `[gpu] perf:` line reports redundant state calls skipped per frame. Calls are currently serialized on the game/render thread. Verification: native CI compile and on-device comparison using the skip counter; no speed-up is claimed until measured. No rendering-quality reductions or automatic settings.
 
 - GL cache wrapper cleanup: the generated JNI state-cache wrappers now start timing only after a cache miss, matching the generator output and avoiding an unused outer timer. Verified by reviewing all six generated wrappers; Android CI is the compile check.
+
+
+## GPU GL-call profiling (instrumentation pass)
+- Generated GL JNI wrappers aggregate per-function call counts and elapsed time into compile-time __COUNTER__ slots. This avoids string hashing/table lookup on the hot path; only the top eight functions by accumulated time are logged once per existing 3-second GPU stats interval as [gpu] glprof:.
+- Profile slots reset after each report. Existing total GL/draw timing and state-cache counters remain unchanged.
+- Profiling is diagnostic only; do not interpret its timings as an uninstrumented benchmark. Use the top-call report to choose the next optimization target. No visual settings or renderer defaults changed.
