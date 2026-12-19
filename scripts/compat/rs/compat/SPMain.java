@@ -97,11 +97,29 @@ public final class SPMain {
                         KeyEvent forwarded = new KeyEvent(target, k.getID(), k.getWhen(),
                                 k.getModifiers() | k.getModifiersEx(), k.getKeyCode(), k.getKeyChar(),
                                 k.getKeyLocation());
-                        KeyboardFocusManager.getCurrentKeyboardFocusManager().redispatchEvent(target, forwarded);
+                        java.awt.event.KeyListener[] listeners = target.getKeyListeners();
+                        int delivered = 0;
+                        for (int i = 0; i < listeners.length; i++) {
+                            java.awt.event.KeyListener listener = listeners[i];
+                            try {
+                                if (forwarded.getID() == KeyEvent.KEY_PRESSED) listener.keyPressed(forwarded);
+                                else if (forwarded.getID() == KeyEvent.KEY_RELEASED) listener.keyReleased(forwarded);
+                                else if (forwarded.getID() == KeyEvent.KEY_TYPED) listener.keyTyped(forwarded);
+                                else continue;
+                                delivered++;
+                                if (keyLogged < 40) {
+                                    System.out.println("[SPMain] key callback " + listener.getClass().getName()
+                                            + " id=" + forwarded.getID() + " char=" + (int) forwarded.getKeyChar());
+                                }
+                            } catch (Throwable listenerError) {
+                                System.out.println("[SPMain] key listener failed " + listener.getClass().getName()
+                                        + ": " + listenerError);
+                            }
+                        }
                         if (keyLogged++ < 40) {
-                            System.out.println("[SPMain] key id=" + k.getID() + " code=" + k.getKeyCode()
+                            System.out.println("[SPMain] key direct id=" + k.getID() + " code=" + k.getKeyCode()
                                     + " char=" + (int) k.getKeyChar() + " -> " + target.getClass().getName()
-                                    + " listeners=" + target.getKeyListeners().length);
+                                    + " listeners=" + listeners.length + " delivered=" + delivered);
                         }
                     } catch (Throwable t) {
                         if (keyLogged++ < 40) System.out.println("[SPMain] key dispatch failed: " + t);
