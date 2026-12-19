@@ -139,7 +139,7 @@ for _, ret, name, plist in natives:
     rc = {'void': 'void', 'int': 'int32_t', 'boolean': 'unsigned char', 'float': 'float', 'long': 'void*'}[ret]
     isdraw = name.startswith('glDraw')
     tick = "JG_TICK_END(%s);" % ("1" if isdraw else "0")
-    lines = ["GLFN(%s, %s, (%s));" % (gl, rc, ", ".join(cproto) if cproto else "void"), "unsigned long long t0 = jg_now();"]
+    lines = ["GLFN(%s, %s, (%s));" % (gl, rc, ", ".join(cproto) if cproto else "void"), "JG_TICK_START;"]
     lines += pre
     if ret == 'void':
         if name in ('glDeleteTextures', 'glDeleteBuffersARB', 'glDeleteFramebuffersEXT', 'glDeleteRenderbuffersEXT', 'glDeleteProgram'):
