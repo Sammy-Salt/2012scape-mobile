@@ -53,6 +53,9 @@
 - EGL handoff diagnostics/fallback: verify the game thread releases the context before starting the worker; record the worker-thread `eglMakeCurrent` error before synchronizing back to the game thread. Failed worker startup disables the worker for the session and attempts to restore the context on the game thread; shutdown also checks the worker's context-release result. Verify with Android CI and device logs for the exact EGL error plus continued direct-renderer operation.
 - `[gpu] perf:` with the thread on: game-thread CPU and waiting (sync / previous frame / queue full) per frame, render-thread busy and CPU per frame, queued and sync calls per frame, plus `sync calls per frame (top)` naming the calls that force waits. Expected (ESTIMATE, not measured): ~30 fps if syncs are rare, since the game's own ~30 ms per frame then dominates.
 
+### Input routing (offline launcher)
+- `scripts/compat/rs/compat/SPMain.java` retargets keyboard events injected by Cacio when their source is the outer Loader: it finds the visible, focusable game canvas in the AWT window tree (preferring a canvas with key listeners), requests focus, and dispatches the original key id/code/character/modifiers/location to that canvas. Logs identify the original and destination components; if no canvas is found, the event is left untouched and logged. Existing mouse-button repair and pointer retargeting remain in place. Device verification still required: confirm login fields accept typing and mouse clicks; inspect `[SPMain] key ... retarget ...` lines.
+
 ## Profiling / settings
 - "Show performance stats" (`showStats`) overlay; "Profile the game" (`profileGame`, `scripts/compat/rs/compat/Profiler.java`) samples threads every 15 s — it distorts fps, leave off when benchmarking.
 - Measured earlier: bridge 1.2-5 ms and blit 2.4-7 ms per frame are not the bottleneck; with 3 rast threads the game thread spends ~30% recording spans (`RastPool.rec*`), workers ~45% busy.
