@@ -151,6 +151,8 @@ LOCAL_MODULE := jaggl
 LOCAL_LDLIBS := -ldl -llog -landroid
 LOCAL_SRC_FILES := \
     gpu/jaggl_ctx.c \
+    gpu/jaggl_rt.c \
+    gpu/jaggl_proxy.c \
     gpu/jaggl_gen.c
 include $(BUILD_SHARED_LIBRARY)
 

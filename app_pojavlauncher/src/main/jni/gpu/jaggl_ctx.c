@@ -8,6 +8,7 @@
 #include <pthread.h>
 #include <stdio.h>
 #include "jaggl_common.h"
+#include "jaggl_rt.h"
 
 #define TAG "JagglBridge"
 #define LOGI(...) do { __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__); printf("[gpu] " __VA_ARGS__); printf("\n"); fflush(stdout); } while (0)
@@ -67,6 +68,7 @@ static int g_swapCalls;
 static volatile long long g_swaps;
 unsigned long long jg_gl_ns, jg_draw_ns, jg_calls, jg_draws;
 static unsigned long long g_swapNs, g_statStart, g_statSwaps;
+static unsigned long long g_cpu0, g_rcpu0, g_rbusy0, g_wsync0, g_wswap0, g_wfull0, g_syncs0, g_cmds0;
 static int g_es = 2;
 
 /* Small logical GL state cache. Calls are issued from one game/render thread today.
@@ -274,11 +276,60 @@ static void *open_gl4es(void) {
 	return h;
 }
 
-void *jaggl_glsym(const char *name) {
+void *jaggl_real_glsym(const char *name) {
 	void *h = open_gl4es();
 	void *f = h ? dlsym(h, name) : NULL;
 	if (!f) LOGE("GL function not available: %s", name);
 	return f;
+}
+
+/* The wrappers get the render-thread proxies (jaggl_proxy.c); with the render thread off a proxy just calls gl4es. */
+void *jaggl_glsym(const char *name) {
+	void *p = jg_proxy_lookup(name);
+	return p ? p : jaggl_real_glsym(name);
+}
+
+/* ---- render thread glue (see jaggl_rt.c) ---- */
+static int g_want_rt, g_rt_disabled, g_rt_ctx_ok;
+static volatile unsigned long long g_rt_swapNs;
+
+static int rt_special(unsigned id, char *rec, uint64_t *ret) {
+	switch (id) {
+	case 0x7001: {   /* present the frame */
+		unsigned long long t0 = jg_now();
+		EGLBoolean ok = p_eglSwapBuffers(g_dpy, g_surf);
+		g_rt_swapNs += jg_now() - t0;
+		if (!ok && g_swapCalls++ < 5) LOGE("eglSwapBuffers failed: %04x", p_eglGetError());
+		jg_rt_frame_done();
+		return 0;
+	}
+	case 0x7002: g_rt_ctx_ok = p_eglMakeCurrent(g_dpy, g_surf, g_surf, g_ctx) ? 1 : 0; return 0;
+	case 0x7003: p_eglMakeCurrent(g_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT); return 1;
+	case 0x7004: *ret = (uint64_t)g_rt_ctx_ok; return 0;
+	}
+	return 0;
+}
+static void rt_log(const char *msg) { LOGI("sync calls per frame (top): %s", msg); }
+
+/* Give the GL context back to the game thread (before any call that touches the context or surface). */
+static void rt_halt(void) {
+	if (!jg_rt_on) return;
+	jg_rt_stop();
+	if (g_ctx && g_surf) p_eglMakeCurrent(g_dpy, g_surf, g_surf, g_ctx);
+}
+void jg_rt_fallback(const char *why) {
+	LOGE("render thread switched off: %s", why);
+	g_rt_disabled = 1;
+	rt_halt();
+}
+static void rt_try_start(void) {
+	jg_rt_special = rt_special; jg_rt_log = rt_log;
+	p_eglMakeCurrent(g_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+	if (!jg_rt_start()) { p_eglMakeCurrent(g_dpy, g_surf, g_surf, g_ctx); g_rt_disabled = 1; LOGE("render thread: could not start"); return; }
+	char *rec = jg_rt_alloc(0x7004, 0, 0, NULL);
+	jg_rt_sync(rec);
+	if (!jg_rt_ret) { LOGE("render thread: could not make the GL context current"); g_rt_disabled = 1; rt_halt(); return; }
+	LOGI("render thread on: GL calls now run on their own thread");
 }
 
 /* The client's shaders come from a desktop compiler (Cg) and use names such as `output`, which GLSL ES reserves. */
@@ -339,6 +390,14 @@ static int make_surface(void) {
 }
 
 JNIEXPORT jlong JNICALL Java_jaggl_OpenGL_init(JNIEnv *env, jobject self, jobject canvas, jint r, jint g, jint b, jint depth, jint stencil, jint samples) {
+	rt_halt();
+	{
+		jclass bc = (*env)->FindClass(env, "java/lang/Boolean");
+		jmethodID gb = bc ? (*env)->GetStaticMethodID(env, bc, "getBoolean", "(Ljava/lang/String;)Z") : 0;
+		jstring key = (*env)->NewStringUTF(env, "darkan.glthread");
+		g_want_rt = gb && key ? (*env)->CallStaticBooleanMethod(env, bc, gb, key) : 0;
+		if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+	}
 	pthread_mutex_lock(&g_lock);
 	jlong result = 0;
 	if (!load_egl()) goto done;
@@ -381,10 +440,12 @@ done:
 }
 
 JNIEXPORT jboolean JNICALL Java_jaggl_OpenGL_attachPeer(JNIEnv *env, jobject self) {
+	rt_halt();
 	if (!g_ctx || !g_surf) return JNI_FALSE;
 	return p_eglMakeCurrent(g_dpy, g_surf, g_surf, g_ctx) ? JNI_TRUE : JNI_FALSE;
 }
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_detachPeer(JNIEnv *env, jobject self) {
+	rt_halt();
 	if (g_dpy) p_eglMakeCurrent(g_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 }
 JNIEXPORT jboolean JNICALL Java_jaggl_OpenGL_arePbuffersAvailable(JNIEnv *env, jobject self) { return JNI_FALSE; }
@@ -394,6 +455,7 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_setPbuffer(JNIEnv *env, jobject self, j
 JNIEXPORT jlong JNICALL Java_jaggl_OpenGL_prepareSurface(JNIEnv *env, jobject self, jobject canvas) { return g_surf ? (jlong)(intptr_t)g_surf : 1; }
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_releaseSurface(JNIEnv *env, jobject self, jobject canvas, jlong s) {}
 JNIEXPORT jboolean JNICALL Java_jaggl_OpenGL_setSurface(JNIEnv *env, jobject self, jlong s) {
+	rt_halt();
 	if (!g_ctx || !g_surf) return JNI_FALSE;
 	return p_eglMakeCurrent(g_dpy, g_surf, g_surf, g_ctx) ? JNI_TRUE : JNI_FALSE;
 }
@@ -402,19 +464,40 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_setSwapInterval(JNIEnv *env, jobject se
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_swapBuffers(JNIEnv *env, jobject self, jlong s) {
 	if (!g_surf) return;
 	unsigned long long t0 = jg_now();
-	EGLBoolean ok = p_eglSwapBuffers(g_dpy, g_surf);
+	int ok = 1;
+	if (g_want_rt && !g_rt_disabled && !jg_rt_on && g_swaps >= 3) rt_try_start();
+	if (jg_rt_on) {
+		jg_rt_end_frame();            /* queues the swap; waits for the previous frame to be on screen */
+	} else {
+		ok = p_eglSwapBuffers(g_dpy, g_surf) ? 1 : 0;
+	}
 	unsigned long long t1 = jg_now();
 	g_swapNs += t1 - t0;
 	if (ok) {
 		g_swaps++;
-		if (!g_statStart) { g_statStart = t1; g_statSwaps = g_swaps; }
-		else if (t1 - g_statStart >= 3000000000ull) {
+		if (!g_statStart) {
+			g_statStart = t1; g_statSwaps = g_swaps; g_cpu0 = jg_thread_cpu_ns();
+			g_rcpu0 = jg_rt_render_cpu_ns(); g_rbusy0 = jg_rt_render_busy_ns(); g_wsync0 = jg_rt_wait_sync_ns; g_wswap0 = jg_rt_wait_swap_ns; g_wfull0 = jg_rt_wait_full_ns;
+			g_syncs0 = jg_rt_syncs; g_cmds0 = jg_rt_cmds;
+		} else if (t1 - g_statStart >= 3000000000ull) {
 			double secs = (t1 - g_statStart) / 1e9, frames = (double)(g_swaps - g_statSwaps);
-			if (frames > 0)
-				LOGI("perf: %.1f fps | %.0f draws/frame, %.0f other GL calls/frame | %.0f redundant state calls skipped/frame | %.1f ms waiting in swap",
-					frames / secs, jg_draws / frames, (jg_calls - jg_draws) / frames,
+			double cpu = (jg_thread_cpu_ns() - g_cpu0) / 1e6 / (frames > 0 ? frames : 1);
+			if (frames > 0 && jg_rt_on) {
+				LOGI("perf: %.1f fps | render thread ON | game thread: %.1f ms cpu/frame, waiting %.1f ms/frame (syncs %.1f, previous frame %.1f, queue full %.1f) | render thread: %.1f ms busy, %.1f ms cpu per frame | %.0f queued calls, %.1f sync calls per frame | %.0f draws/frame, %.0f other GL calls/frame | %.0f redundant state calls skipped/frame",
+					frames / secs, cpu,
+					(jg_rt_wait_sync_ns - g_wsync0 + jg_rt_wait_swap_ns - g_wswap0 + jg_rt_wait_full_ns - g_wfull0) / 1e6 / frames,
+					(jg_rt_wait_sync_ns - g_wsync0) / 1e6 / frames, (jg_rt_wait_swap_ns - g_wswap0) / 1e6 / frames, (jg_rt_wait_full_ns - g_wfull0) / 1e6 / frames,
+					(jg_rt_render_busy_ns() - g_rbusy0) / 1e6 / frames, (jg_rt_render_cpu_ns() - g_rcpu0) / 1e6 / frames,
+					(jg_rt_cmds - g_cmds0) / frames, (jg_rt_syncs - g_syncs0) / frames, jg_draws / frames, (jg_calls - jg_draws) / frames, (double)jg_skipped / frames);
+				jg_rt_report_syncs(frames);
+			} else if (frames > 0) {
+				LOGI("perf: %.1f fps | game thread: %.1f ms cpu/frame | %.0f draws/frame, %.0f other GL calls/frame | %.0f redundant state calls skipped/frame | %.1f ms waiting in swap",
+					frames / secs, cpu, jg_draws / frames, (jg_calls - jg_draws) / frames,
 					(double)jg_skipped / frames, g_swapNs / 1e6 / frames);
-			jg_gl_ns = jg_draw_ns = jg_calls = jg_draws = jg_skipped = 0; g_swapNs = 0; g_statStart = t1; g_statSwaps = g_swaps;
+			}
+			jg_gl_ns = jg_draw_ns = jg_calls = jg_draws = jg_skipped = 0; g_swapNs = 0; g_statStart = t1; g_statSwaps = g_swaps; g_cpu0 = jg_thread_cpu_ns();
+			g_rcpu0 = jg_rt_render_cpu_ns(); g_rbusy0 = jg_rt_render_busy_ns(); g_wsync0 = jg_rt_wait_sync_ns; g_wswap0 = jg_rt_wait_swap_ns; g_wfull0 = jg_rt_wait_full_ns;
+			g_syncs0 = jg_rt_syncs; g_cmds0 = jg_rt_cmds;
 		}
 		return;
 	}
@@ -422,6 +505,7 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_swapBuffers(JNIEnv *env, jobject self, 
 	if (g_swapCalls++ < 5) LOGE("eglSwapBuffers failed: %04x", e);
 }
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_release(JNIEnv *env, jobject self) {
+	rt_halt();
 	if (g_dpy) p_eglMakeCurrent(g_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 }
 

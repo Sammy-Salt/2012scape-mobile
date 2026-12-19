@@ -576,6 +576,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
                 Logger.appendToLog("[gpu] window ready: " + GpuBridge.hasSurface());
                 javaArgList.add("-Ddarkan.gpu=true");
                 javaArgList.add("-Ddarkan.gpulib=" + getApplicationInfo().nativeLibraryDir + "/libjaggl.so");
+                if (ScapeSettings.glThread(this)) javaArgList.add("-Ddarkan.glthread=true");
             }
             if (mSinglePlayer) {
                 // Offline mode: the bundled world server (with bots) and its client in one JVM.

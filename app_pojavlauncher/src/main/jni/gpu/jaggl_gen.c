@@ -812,6 +812,7 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_glLinkProgram(JNIEnv *env, jclass cls, 
 	jaggl_cache_invalidate_uniforms();
 	JG_TICK_END(0);
 }
+
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glLoadIdentity(JNIEnv *env, jclass cls) {
 	GLFN(glLoadIdentity, void, (void));
 	JG_TICK_START;
@@ -1267,6 +1268,7 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUniform1f(JNIEnv *env, jclass cls, ji
 	if (fn && !jaggl_cache_uniform(a0, 2, values, 1)) fn(a0, a1);
 	JG_TICK_END(0);
 }
+
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUniform1fv(JNIEnv *env, jclass cls, jint a0, jint a1, jfloatArray a2, jint a3) {
 	GLFN(glUniform1fv, void, (int32_t, int32_t, void*));
 	JG_TICK_START;
@@ -1283,6 +1285,7 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUniform1i(JNIEnv *env, jclass cls, ji
 	if (fn && !jaggl_cache_uniform(a0, 1, values, 1)) fn(a0, a1);
 	JG_TICK_END(0);
 }
+
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUniform2f(JNIEnv *env, jclass cls, jint a0, jfloat a1, jfloat a2) {
 	GLFN(glUniform2f, void, (int32_t, float, float));
 	JG_TICK_START;
@@ -1290,6 +1293,7 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUniform2f(JNIEnv *env, jclass cls, ji
 	if (fn && !jaggl_cache_uniform(a0, 3, values, 2)) fn(a0, a1, a2);
 	JG_TICK_END(0);
 }
+
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUniform2fv(JNIEnv *env, jclass cls, jint a0, jint a1, jfloatArray a2, jint a3) {
 	GLFN(glUniform2fv, void, (int32_t, int32_t, void*));
 	JG_TICK_START;
@@ -1306,6 +1310,7 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUniform3f(JNIEnv *env, jclass cls, ji
 	if (fn && !jaggl_cache_uniform(a0, 4, values, 3)) fn(a0, a1, a2, a3);
 	JG_TICK_END(0);
 }
+
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUniform3fv(JNIEnv *env, jclass cls, jint a0, jint a1, jfloatArray a2, jint a3) {
 	GLFN(glUniform3fv, void, (int32_t, int32_t, void*));
 	JG_TICK_START;
@@ -1322,6 +1327,7 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUniform4f(JNIEnv *env, jclass cls, ji
 	if (fn && !jaggl_cache_uniform(a0, 5, values, 4)) fn(a0, a1, a2, a3, a4);
 	JG_TICK_END(0);
 }
+
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUniform4fv(JNIEnv *env, jclass cls, jint a0, jint a1, jfloatArray a2, jint a3) {
 	GLFN(glUniform4fv, void, (int32_t, int32_t, void*));
 	JG_TICK_START;

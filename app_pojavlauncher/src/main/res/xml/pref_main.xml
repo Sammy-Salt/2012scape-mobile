@@ -102,6 +102,11 @@
             android:summary="Draws the 3D world on the phone's GPU through the game's own OpenGL renderer instead of the software renderer. Not tested on many phones: if it cannot start, the game falls back to the software renderer and the log says why. Off unless you turn it on; applies next time you start offline play."
             android:defaultValue="false" />
         <androidx.preference.SwitchPreferenceCompat
+            android:key="glThread"
+            android:title="GL on its own thread (experimental, needs GPU drawing)"
+            android:summary="Runs the OpenGL calls of GPU drawing on a second CPU core while the game works out the next frame. The picture is the same; the game shows one frame later. If it hits something it cannot handle it switches itself off and the log says why. Off unless you turn it on; applies next time you start offline play."
+            android:defaultValue="false" />
+        <androidx.preference.SwitchPreferenceCompat
             android:key="profileGame"
             android:title="Profile the game (for debugging)"
             android:summary="Every 15 seconds, writes to the log which threads use the most CPU and what they are running, and which methods Java compiled. Slows the game slightly and makes the log larger. Off unless you turn it on; applies next time you start the game."
