@@ -82,25 +82,35 @@ public final class SPMain {
         protected void dispatchEvent(AWTEvent event) {
             if (event instanceof KeyEvent) {
                 KeyEvent k = (KeyEvent) event;
-                Component target = findKeyboardTarget();
-                String from = k.getSource().getClass().getName();
-                if (target != null && target != k.getSource()) {
-                    if (target.isFocusable()) {
-                        Component focus = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
-                        if (focus != target) target.requestFocusInWindow();
+                Component source = k.getSource() instanceof Component ? (Component) k.getSource() : null;
+                Component target = isGameCanvas(source) ? source : findKeyboardTarget();
+                String from = source == null ? "unknown" : source.getClass().getName();
+                if (target != null) {
+                    try {
+                        // Cacio may report the Loader as focus owner even while the game canvas
+                        // is visible. Make the canvas focusable, but do not depend on native focus
+                        // succeeding: redispatchEvent bypasses the focus-manager pre-dispatch filter.
+                        if (!target.isFocusable()) target.setFocusable(true);
+                        if (KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner() != target) {
+                            target.requestFocusInWindow();
+                        }
+                        KeyEvent forwarded = new KeyEvent(target, k.getID(), k.getWhen(),
+                                k.getModifiers() | k.getModifiersEx(), k.getKeyCode(), k.getKeyChar(),
+                                k.getKeyLocation());
+                        KeyboardFocusManager.getCurrentKeyboardFocusManager().redispatchEvent(target, forwarded);
+                        if (keyLogged++ < 40) {
+                            System.out.println("[SPMain] key id=" + k.getID() + " code=" + k.getKeyCode()
+                                    + " char=" + (int) k.getKeyChar() + " -> " + target.getClass().getName()
+                                    + " listeners=" + target.getKeyListeners().length);
+                        }
+                    } catch (Throwable t) {
+                        if (keyLogged++ < 40) System.out.println("[SPMain] key dispatch failed: " + t);
                     }
-                    event = new KeyEvent(target, k.getID(), k.getWhen(),
-                            k.getModifiers() | k.getModifiersEx(), k.getKeyCode(), k.getKeyChar(),
-                            k.getKeyLocation());
-                    if (keyLogged++ < 30) {
-                        System.out.println("[SPMain] key id=" + k.getID() + " code=" + k.getKeyCode()
-                                + " char=" + (int) k.getKeyChar() + " mods=" + k.getModifiersEx()
-                                + " retarget " + from + " -> " + target.getClass().getName());
-                    }
-                } else if (keyLogged++ < 30) {
-                    System.out.println("[SPMain] key id=" + k.getID() + " code=" + k.getKeyCode() + " char="
-                            + (int) k.getKeyChar() + " mods=" + k.getModifiersEx() + " on " + from
-                            + " (no game canvas target)");
+                    return;
+                }
+                if (keyLogged++ < 40) {
+                    System.out.println("[SPMain] key id=" + k.getID() + " code=" + k.getKeyCode()
+                            + " char=" + (int) k.getKeyChar() + " on " + from + " (no game canvas)");
                 }
             }
             if (event instanceof MouseEvent) {
@@ -193,8 +203,7 @@ public final class SPMain {
         }
 
         private boolean isGameCanvas(Component component) {
-            if (component == null || !component.isShowing() || !component.isEnabled()
-                    || !component.isFocusable()) return false;
+            if (component == null || !component.isShowing() || !component.isEnabled()) return false;
             String name = component.getClass().getName();
             return name.indexOf("Canvas") >= 0 && name.indexOf("AWTCanvasView") < 0;
         }
