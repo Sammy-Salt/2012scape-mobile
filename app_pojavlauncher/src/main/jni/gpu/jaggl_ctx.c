@@ -157,6 +157,10 @@ static int texture_target_slot(int target) {
 	}
 }
 
+void jaggl_cache_invalidate_uniforms(void) {
+	memset(g_uniformCache, 0, sizeof(g_uniformCache));
+}
+
 void jaggl_cache_invalidate_bindings(void) {
 	for (int u = 0; u < 32; u++)
 		for (int t = 0; t < 5; t++) g_textureBindings[u][t].valid = 0;
@@ -164,7 +168,7 @@ void jaggl_cache_invalidate_bindings(void) {
 	for (int i = 0; i < 4; i++) g_framebufferBindings[i].valid = 0;
 	for (int i = 0; i < 2; i++) g_renderbufferBindings[i].valid = 0;
 	g_programValid = 0;
-	memset(g_uniformCache, 0, sizeof(g_uniformCache));
+	jaggl_cache_invalidate_uniforms();
 }
 
 void jaggl_cache_reset(void) {
