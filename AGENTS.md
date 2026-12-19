@@ -1,24 +1,43 @@
 # Project notes — 2012scape Mobile (Darkan)
 
+**Keep this file current: every change to the repo gets a line here (what, where, how it is verified, default state).**
+
 ## Architecture / where things live
-- This is a PojavLauncher-derived Android launcher. The actual game client (the software
-  rasterizer, `ChoppyItemFixClass`, `CTCScreen`, etc.) is **not in this repo** — it is unpacked
-  at runtime from `assets/singlerp` (single player) or downloaded. Rasterizer-level changes cannot
-  be made here.
-- Frame path: `AWTCanvasView` (presenter) polls `JREUtils.renderAWTScreenFrame(int[])` (native,
-  in `src/main/jni/awt_bridge.c`), which pulls pixels from Cacio `CTCScreen.getCurrentScreenRGB()`
-  in the game JVM, compares, and writes into the Android-side array; the presenter then blits it via
-  `Bitmap.setPixels` + `canvas.drawBitmap`.
-- `SinglePlayerSetup` passes `-Ddarkan.safemode=true`, forcing the client's software renderer
-  (no GL for the world). GL env vars in `JREUtils.setJavaEnvironment` mostly matter for the
-  LWJGL/Minecraft path, not this game.
+- PojavLauncher-derived Android launcher. The game client is **not in this repo**: for offline play,
+  `scripts/prepare-singleplayer-assets.sh` (run by CI) downloads the upstream source tag, applies the patch scripts
+  below to `com/rs/jagex`, builds the client with Gradle/JDK19, downgrades the jars to Java 17 and packs `assets/singlerp`.
+  Online play uses the official Darkan client (downloaded at runtime, cannot be patched).
+- Frame path (software renderer): `AWTCanvasView` polls `JREUtils.renderAWTScreenFrame(int[])` (`jni/awt_bridge.c`),
+  which reads pixels from Cacio `CTCScreen`, and blits them with `Bitmap.setPixels` + `drawBitmap`.
+- `SinglePlayerSetup` passes `-Ddarkan.safemode=true` (client property `darkan.android` is renamed to `darkan.safemode`
+  by the asset script's jar swap) = the client's pure-Java software renderer (`JavaRenderer`, toolkit 0).
+- JVM flags from user settings come from `ScapeSettings.runtimeFlags` and `JavaGUILauncherActivity.launchJavaRuntime`.
 
-## Build / verification limits
-- This sandbox has no Android SDK/NDK/Gradle-Android toolchain and no C compiler, so the APK
-  cannot be built or benchmarked here. Changes to `awt_bridge.c` / `AWTCanvasView.java` must be
-  reviewed by hand; verify on a real device.
+## Standing rules (from the user)
+- **New settings are never applied automatically**: no device-tier or auto presets. Every new feature is a manual,
+  off-by-default setting in `res/xml/pref_main.xml`.
+- Do not trade visual quality for fps (no lower internal resolution/textures/effects, no visual shortcuts).
+- Measure; report measured vs estimated. Separate commits. Report commit hash and build number.
 
-## Perf notes
-- `renderAWTScreenFrame` uses a last-presented native snapshot (`screenLastScratch`) instead of
-  re-reading the ART array, and the presenter backs off to 20 Hz when the picture is idle
-  (`idlePolls`). `Debug.threadCpuTimeNanos()` is only called when `showStats` is on.
+## Build / verification
+- No Android SDK/NDK here. CI: `.github/workflows/android.yml` (workflow id 403988531). Only `workflow_dispatch` runs publish a
+  release (tag `singleplayer-N`): `gh api -X POST repos/Sammy-Salt/2012scape-mobile/actions/workflows/403988531/dispatches -f ref=darkan-singleplayer -F 'inputs[singleplayer]=true'`.
+  Builds take ~8-10 min (two releases appear per dispatch+push; either APK is the same commit).
+- Patched client sources can be compiled on the PC against `client.jar` with JDK17; native C can be syntax-checked with host gcc and stub Android headers.
+
+## Client patch scripts (applied in this order by the asset script)
+1. `scripts/patch-rasterizer.py` — span-filler micro-optimizations in `ChoppyItemFixClass` (zero-weight mip fast path, fewer reciprocals, integer row index). Always on. Fixed a double row-table lookup (offline crash, commit cf650ac48); patcher now raises if the loop header is not rewritten.
+2. `scripts/patch-rasterizer-mt.py` — multi-core drawing: the five span routines are recorded by `RastPool` and replayed on worker threads that own 16-row stripes; barrier `RastPool.sync()` before anything reads/writes the framebuffer (166 points). **Off unless `-Ddarkan.rastthreads=N`** (setting "Multi-core drawing", values 1-4). Prints `[rast]` stats every 3 s. Pixel-exactness harness: `scripts/rasterizer-mt/RastTest.java` (run with threads=1 vs N and diff digests). Measured on device: ~12 fps -> 14-22 fps (avg 15.1) with 3 or 4 threads; 4 gave no gain over 3.
+3. `scripts/patch-texture-memo.py` — 256-slot memo in front of `JavaRenderer.method14359` (texture lookup), cleared on every cache aging/clear/insert. Always on, identical pixels. Profile showed the lookup gone from the game thread; average fps unchanged (15.1 vs 15.1).
+4. `scripts/patch-gpu.py` — **only active with `-Ddarkan.gpu=true`**: `LibraryLoader.getLoader()` returns `GpuLibraryLoader` (maps "jaggl"/"jaclib" to `-Ddarkan.gpulib`), `GraphicsToolkitPreference` selects toolkit 5 (client's JAGGL OpenGL renderer; 0 stays the fallback), `IndexLoaders` no longer forces safe mode for singleplayer, and the renderer-start failure is printed (`[gpu] renderer N failed`) before the client falls back to software.
+
+## GPU drawing (experimental, setting "GPU drawing", off by default, offline only)
+- Native lib `libjaggl.so` (`jni/gpu/`, module `jaggl` in `jni/Android.mk`): `jaggl_gen.c` is GENERATED by `scripts/gen-jaggl.py` from the client's `jaggl/OpenGL.java` (184 GL pass-throughs resolved from `libgl4es_114.so` with dlsym; all but `glRenderbufferStorageMultisampleEXT` exist there). `jaggl_ctx.c` holds EGL context/surface glue, the jaclib memory natives (NativeHeap/NativeBuffer/Stream/DirectBufferHelper) and `GpuBridge.nativeSetSurface`.
+- EGL context version follows `LIBGL_ES` (gl4es emits different shader code for ES2/ES3; a mismatch gave "Undeclared variable g_FragColor" in build 155).
+- Launcher: `GpuBridge.java`, `JavaGUILauncherActivity.setupGpuView()` adds a `SurfaceView` (fixed size = game resolution) under the transparent `AWTCanvasView` (`AWTCanvasView.gpuMode`: draws only the stats text), waits for the window, then adds `-Ddarkan.gpu=true -Ddarkan.gpulib=<nativeLibDir>/libjaggl.so`.
+- Status: builds 153/155/157 on the user's phone (Mali-G57): 153 black screen (software forced by IndexLoaders), 155 reached gl4es but shader compile failures + crash to menu, 157 = ES-version fix, awaiting log. Logs only keep the last 400 KB, so repeated gl4es errors can hide earlier lines.
+
+## Profiling / settings
+- "Show performance stats" (`showStats`) overlay; "Profile the game" (`profileGame`, `scripts/compat/rs/compat/Profiler.java`) samples threads every 15 s — it distorts fps, leave off when benchmarking.
+- Measured earlier: bridge 1.2-5 ms and blit 2.4-7 ms per frame are not the bottleneck; with 3 rast threads the game thread spends ~30% recording spans (`RastPool.rec*`), workers ~45% busy.
+- Open ideas: ring-buffer/cheaper recording, offloading triangle setup to workers, native NEON span filler.
