@@ -4,8 +4,13 @@
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glActiveTexture(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glActiveTexture, void, (int32_t));
 	unsigned long long t0 = jg_now();
-	if (fn) fn(a0);
-	JG_TICK_END(0);
+	if (fn) {
+		if (jaggl_cache_active_texture(a0)) {
+			unsigned long long t0 = jg_now();
+			fn(a0);
+			JG_TICK_END(0);
+		} else { jg_skipped++; }
+	}
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glAlphaFunc(JNIEnv *env, jclass cls, jint a0, jfloat a1) {
@@ -41,15 +46,25 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBindAttribLocation(JNIEnv *env, jclas
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBindBufferARB(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glBindBufferARB, void, (int32_t, int32_t));
 	unsigned long long t0 = jg_now();
-	if (fn) fn(a0, a1);
-	JG_TICK_END(0);
+	if (fn) {
+		if (jaggl_cache_bind_buffer(a0, a1)) {
+			unsigned long long t0 = jg_now();
+			fn(a0, a1);
+			JG_TICK_END(0);
+		} else { jg_skipped++; }
+	}
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBindFramebufferEXT(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glBindFramebufferEXT, void, (int32_t, int32_t));
 	unsigned long long t0 = jg_now();
-	if (fn) fn(a0, a1);
-	JG_TICK_END(0);
+	if (fn) {
+		if (jaggl_cache_bind_framebuffer(a0, a1)) {
+			unsigned long long t0 = jg_now();
+			fn(a0, a1);
+			JG_TICK_END(0);
+		} else { jg_skipped++; }
+	}
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBindProgramARB(JNIEnv *env, jclass cls, jint a0, jint a1) {
@@ -62,15 +77,25 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBindProgramARB(JNIEnv *env, jclass cl
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBindRenderbufferEXT(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glBindRenderbufferEXT, void, (int32_t, int32_t));
 	unsigned long long t0 = jg_now();
-	if (fn) fn(a0, a1);
-	JG_TICK_END(0);
+	if (fn) {
+		if (jaggl_cache_bind_renderbuffer(a0, a1)) {
+			unsigned long long t0 = jg_now();
+			fn(a0, a1);
+			JG_TICK_END(0);
+		} else { jg_skipped++; }
+	}
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBindTexture(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glBindTexture, void, (int32_t, int32_t));
 	unsigned long long t0 = jg_now();
-	if (fn) fn(a0, a1);
-	JG_TICK_END(0);
+	if (fn) {
+		if (jaggl_cache_bind_texture(a0, a1)) {
+			unsigned long long t0 = jg_now();
+			fn(a0, a1);
+			JG_TICK_END(0);
+		} else { jg_skipped++; }
+	}
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBlendColor(JNIEnv *env, jclass cls, jfloat a0, jfloat a1, jfloat a2, jfloat a3) {
@@ -296,7 +321,7 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDeleteBuffersARB(JNIEnv *env, jclass 
 	GLFN(glDeleteBuffersARB, void, (int32_t, void*));
 	unsigned long long t0 = jg_now();
 	jint *p1 = a1 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a1, 0) : 0;
-	if (fn) fn(a0, p1 ? p1 + a2 : 0);
+	if (fn) { fn(a0, p1 ? p1 + a2 : 0); jaggl_cache_invalidate_bindings(); }
 	JG_TICK_END(0);
 	if (p1) (*env)->ReleasePrimitiveArrayCritical(env, a1, p1, 0);
 }
@@ -305,7 +330,7 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDeleteFramebuffersEXT(JNIEnv *env, jc
 	GLFN(glDeleteFramebuffersEXT, void, (int32_t, void*));
 	unsigned long long t0 = jg_now();
 	jint *p1 = a1 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a1, 0) : 0;
-	if (fn) fn(a0, p1 ? p1 + a2 : 0);
+	if (fn) { fn(a0, p1 ? p1 + a2 : 0); jaggl_cache_invalidate_bindings(); }
 	JG_TICK_END(0);
 	if (p1) (*env)->ReleasePrimitiveArrayCritical(env, a1, p1, 0);
 }
@@ -320,20 +345,20 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDeleteLists(JNIEnv *env, jclass cls, 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDeleteProgram(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glDeleteProgram, void, (int32_t));
 	unsigned long long t0 = jg_now();
-	if (fn) fn(a0);
+	if (fn) { fn(a0); jaggl_cache_invalidate_bindings(); }
 	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDeleteProgramARB(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glDeleteProgramsARB, void, (int32_t, const unsigned int*));
-	unsigned int id = (unsigned int)a0; if (fn) fn(1, &id);
+	unsigned int id = (unsigned int)a0; if (fn) { fn(1, &id); jaggl_cache_invalidate_bindings(); }
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDeleteRenderbuffersEXT(JNIEnv *env, jclass cls, jint a0, jintArray a1, jint a2) {
 	GLFN(glDeleteRenderbuffersEXT, void, (int32_t, void*));
 	unsigned long long t0 = jg_now();
 	jint *p1 = a1 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a1, 0) : 0;
-	if (fn) fn(a0, p1 ? p1 + a2 : 0);
+	if (fn) { fn(a0, p1 ? p1 + a2 : 0); jaggl_cache_invalidate_bindings(); }
 	JG_TICK_END(0);
 	if (p1) (*env)->ReleasePrimitiveArrayCritical(env, a1, p1, 0);
 }
@@ -349,7 +374,7 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDeleteTextures(JNIEnv *env, jclass cl
 	GLFN(glDeleteTextures, void, (int32_t, void*));
 	unsigned long long t0 = jg_now();
 	jint *p1 = a1 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a1, 0) : 0;
-	if (fn) fn(a0, p1 ? p1 + a2 : 0);
+	if (fn) { fn(a0, p1 ? p1 + a2 : 0); jaggl_cache_invalidate_bindings(); }
 	JG_TICK_END(0);
 	if (p1) (*env)->ReleasePrimitiveArrayCritical(env, a1, p1, 0);
 }
@@ -1345,8 +1370,13 @@ JNIEXPORT jboolean JNICALL Java_jaggl_OpenGL_glUnmapBufferARB(JNIEnv *env, jclas
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUseProgram(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glUseProgram, void, (int32_t));
 	unsigned long long t0 = jg_now();
-	if (fn) fn(a0);
-	JG_TICK_END(0);
+	if (fn) {
+		if (jaggl_cache_use_program(a0)) {
+			unsigned long long t0 = jg_now();
+			fn(a0);
+			JG_TICK_END(0);
+		} else { jg_skipped++; }
+	}
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glVertex2f(JNIEnv *env, jclass cls, jfloat a0, jfloat a1) {

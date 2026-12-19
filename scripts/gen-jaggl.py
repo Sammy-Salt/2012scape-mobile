@@ -44,10 +44,34 @@ for _, ret, name, plist in natives:
     post = []
     i = 0
     special = None
+    # Skip redundant state setters before they enter gl4es. Cache is reset with the EGL context
+    # and invalidated after object deletion; all calls currently run on the single GL/game thread.
+    cache_calls = {
+        'glActiveTexture': ('jaggl_cache_active_texture', 'a0', 'a0'),
+        'glBindTexture': ('jaggl_cache_bind_texture', 'a0, a1', 'a0, a1'),
+        'glBindBufferARB': ('jaggl_cache_bind_buffer', 'a0, a1', 'a0, a1'),
+        'glUseProgram': ('jaggl_cache_use_program', 'a0', 'a0'),
+        'glBindFramebufferEXT': ('jaggl_cache_bind_framebuffer', 'a0, a1', 'a0, a1'),
+        'glBindRenderbufferEXT': ('jaggl_cache_bind_renderbuffer', 'a0, a1', 'a0, a1'),
+    }
+    if name in cache_calls:
+        helper, check_args, call_args = cache_calls[name]
+        proto = ', '.join('int32_t' for _ in params)
+        special = [
+            'GLFN(%s, void, (%s));' % (gl, proto),
+            'if (fn) {',
+            '\\tif (%s(%s)) {' % (helper, check_args),
+            '\\t\\tunsigned long long t0 = jg_now();',
+            '\\t\\tfn(%s);' % call_args,
+            '\\t\\tJG_TICK_END(0);',
+            '\\t} else { jg_skipped++; }',
+            '}',
+        ]
+    elif name == 'glGenProgramARB':
     if name == 'glGenProgramARB':
         special = ['GLFN(glGenProgramsARB, void, (int32_t, unsigned int*));', 'unsigned int id = 0; if (fn) fn(1, &id);', 'return (jint)id;']
     elif name == 'glDeleteProgramARB':
-        special = ['GLFN(glDeleteProgramsARB, void, (int32_t, const unsigned int*));', 'unsigned int id = (unsigned int)a0; if (fn) fn(1, &id);']
+        special = ['GLFN(glDeleteProgramsARB, void, (int32_t, const unsigned int*));', 'unsigned int id = (unsigned int)a0; if (fn) { fn(1, &id); jaggl_cache_invalidate_bindings(); }']
     elif name == 'glProgramStringARB':
         special = ['GLFN(glProgramStringARB, void, (int32_t, int32_t, int32_t, const char*));',
                    'const char *s = (*env)->GetStringUTFChars(env, a2, 0); if (fn) fn(a0, a1, (int32_t)strlen(s), s); (*env)->ReleaseStringUTFChars(env, a2, s);']
@@ -118,7 +142,10 @@ for _, ret, name, plist in natives:
     lines = ["GLFN(%s, %s, (%s));" % (gl, rc, ", ".join(cproto) if cproto else "void"), "unsigned long long t0 = jg_now();"]
     lines += pre
     if ret == 'void':
-        lines.append("if (fn) fn(%s);" % ", ".join(cargs))
+        if name in ('glDeleteTextures', 'glDeleteBuffersARB', 'glDeleteFramebuffersEXT', 'glDeleteRenderbuffersEXT', 'glDeleteProgram'):
+            lines.append("if (fn) { fn(%s); jaggl_cache_invalidate_bindings(); }" % ", ".join(cargs))
+        else:
+            lines.append("if (fn) fn(%s);" % ", ".join(cargs))
         lines.append(tick)
         lines += post
     else:

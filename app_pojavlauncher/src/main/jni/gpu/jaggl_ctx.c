@@ -69,6 +69,101 @@ unsigned long long jg_gl_ns, jg_draw_ns, jg_calls, jg_draws;
 static unsigned long long g_swapNs, g_statStart, g_statSwaps;
 static int g_es = 2;
 
+/* Small logical GL state cache. Calls are issued from one game/render thread today.
+ * A cache miss always forwards to gl4es; object deletion invalidates bindings so reused
+ * GL names cannot be mistaken for the previous object's state. */
+typedef struct { int key, value, valid; } JagglStatePair;
+static int g_activeTexture = 0x84C0; /* GL_TEXTURE0 is the OpenGL default */
+static int g_activeTextureValid = 1;
+static int g_program, g_programValid;
+static int g_cache_initialized;
+static JagglStatePair g_textureBindings[32][5];
+static JagglStatePair g_bufferBindings[16];
+static JagglStatePair g_framebufferBindings[4];
+static JagglStatePair g_renderbufferBindings[2];
+unsigned long long jg_skipped;
+
+static int state_pair_check(JagglStatePair *pairs, int count, int key, int value) {
+	int free_slot = -1;
+	for (int i = 0; i < count; i++) {
+		if (pairs[i].valid && pairs[i].key == key) {
+			if (pairs[i].value == value) return 0;
+			pairs[i].value = value;
+			return 1;
+		}
+		if (!pairs[i].valid && free_slot < 0) free_slot = i;
+	}
+	if (free_slot >= 0) {
+		pairs[free_slot].key = key;
+		pairs[free_slot].value = value;
+		pairs[free_slot].valid = 1;
+	}
+	/* Unknown targets are never cached, so correctness wins over cache coverage. */
+	return 1;
+}
+
+static int texture_target_slot(int target) {
+	switch (target) {
+		case 0x0DE0: return 0; /* GL_TEXTURE_1D */
+		case 0x0DE1: return 1; /* GL_TEXTURE_2D */
+		case 0x806F: return 2; /* GL_TEXTURE_3D */
+		case 0x8513: return 3; /* GL_TEXTURE_CUBE_MAP */
+		case 0x84F5: return 4; /* GL_TEXTURE_RECTANGLE */
+		default: return -1;
+	}
+}
+
+void jaggl_cache_invalidate_bindings(void) {
+	for (int u = 0; u < 32; u++)
+		for (int t = 0; t < 5; t++) g_textureBindings[u][t].valid = 0;
+	for (int i = 0; i < 16; i++) g_bufferBindings[i].valid = 0;
+	for (int i = 0; i < 4; i++) g_framebufferBindings[i].valid = 0;
+	for (int i = 0; i < 2; i++) g_renderbufferBindings[i].valid = 0;
+	g_programValid = 0;
+}
+
+void jaggl_cache_reset(void) {
+	g_activeTexture = 0x84C0;
+	g_activeTextureValid = 1;
+	jaggl_cache_invalidate_bindings();
+	jg_skipped = 0;
+}
+
+int jaggl_cache_active_texture(int texture) {
+	if (g_activeTextureValid && g_activeTexture == texture) return 0;
+	g_activeTexture = texture;
+	g_activeTextureValid = 1;
+	return 1;
+}
+
+int jaggl_cache_bind_texture(int target, int texture) {
+	int unit = g_activeTexture - 0x84C0;
+	int slot = texture_target_slot(target);
+	if (unit < 0 || unit >= 32 || slot < 0) return 1;
+	JagglStatePair *p = &g_textureBindings[unit][slot];
+	if (p->valid && p->value == texture) return 0;
+	p->value = texture; p->valid = 1;
+	return 1;
+}
+
+int jaggl_cache_bind_buffer(int target, int buffer) {
+	return state_pair_check(g_bufferBindings, 16, target, buffer);
+}
+
+int jaggl_cache_use_program(int program) {
+	if (g_programValid && g_program == program) return 0;
+	g_program = program; g_programValid = 1;
+	return 1;
+}
+
+int jaggl_cache_bind_framebuffer(int target, int framebuffer) {
+	return state_pair_check(g_framebufferBindings, 4, target, framebuffer);
+}
+
+int jaggl_cache_bind_renderbuffer(int target, int renderbuffer) {
+	return state_pair_check(g_renderbufferBindings, 2, target, renderbuffer);
+}
+
 static int load_egl(void) {
 	if (p_eglGetDisplay) return 1;
 	void *h = dlopen("libEGL.so", RTLD_NOW | RTLD_GLOBAL);
@@ -203,6 +298,7 @@ JNIEXPORT jlong JNICALL Java_jaggl_OpenGL_init(JNIEnv *env, jobject self, jobjec
 	}
 	if (!g_surf && !make_surface()) goto done;
 	if (!p_eglMakeCurrent(g_dpy, g_surf, g_surf, g_ctx)) { LOGE("eglMakeCurrent failed: %04x", p_eglGetError()); goto done; }
+	if (!g_cache_initialized) { jaggl_cache_reset(); g_cache_initialized = 1; }
 	if (!open_gl4es()) goto done;
 	{
 		const char *(*gs)(int) = jaggl_glsym("glGetString");
@@ -245,10 +341,10 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_swapBuffers(JNIEnv *env, jobject self, 
 		else if (t1 - g_statStart >= 3000000000ull) {
 			double secs = (t1 - g_statStart) / 1e9, frames = (double)(g_swaps - g_statSwaps);
 			if (frames > 0)
-				LOGI("perf: %.1f fps | per frame: %.1f ms in GL calls (%.1f ms in %.0f draws, %.0f other calls) | %.1f ms waiting in swap | %.1f ms everything else on this thread",
+				LOGI("perf: %.1f fps | per frame: %.1f ms in GL calls (%.1f ms in %.0f draws, %.0f other calls) | %.0f redundant state calls skipped/frame | %.1f ms waiting in swap | %.1f ms everything else on this thread",
 					frames / secs, jg_gl_ns / 1e6 / frames, jg_draw_ns / 1e6 / frames, jg_draws / frames, (jg_calls - jg_draws) / frames,
-					g_swapNs / 1e6 / frames, 1000.0 * secs / frames - (jg_gl_ns + g_swapNs) / 1e6 / frames);
-			jg_gl_ns = jg_draw_ns = jg_calls = jg_draws = 0; g_swapNs = 0; g_statStart = t1; g_statSwaps = g_swaps;
+					(double)jg_skipped / frames, g_swapNs / 1e6 / frames, 1000.0 * secs / frames - (jg_gl_ns + g_swapNs) / 1e6 / frames);
+			jg_gl_ns = jg_draw_ns = jg_calls = jg_draws = jg_skipped = 0; g_swapNs = 0; g_statStart = t1; g_statSwaps = g_swaps;
 		}
 		return;
 	}

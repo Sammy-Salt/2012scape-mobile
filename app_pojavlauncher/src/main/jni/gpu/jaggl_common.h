@@ -10,6 +10,17 @@ void *jaggl_glsym(const char *name);
 /* Returns a malloc'd copy of a GLSL source with identifiers that are reserved in GLSL ES renamed, or NULL if nothing changed. */
 char *jaggl_fix_shader(const char *src);
 
+/* GL state cache: return nonzero when the corresponding call must reach gl4es. */
+int jaggl_cache_active_texture(int texture);
+int jaggl_cache_bind_texture(int target, int texture);
+int jaggl_cache_bind_buffer(int target, int buffer);
+int jaggl_cache_use_program(int program);
+int jaggl_cache_bind_framebuffer(int target, int framebuffer);
+int jaggl_cache_bind_renderbuffer(int target, int renderbuffer);
+void jaggl_cache_reset(void);
+void jaggl_cache_invalidate_bindings(void);
+extern unsigned long long jg_skipped;
+
 #define GLFN(NAME, RET, ARGS) \
 	static RET (*volatile fn) ARGS; \
 	if (!fn) fn = (RET (*) ARGS) jaggl_glsym(#NAME)
