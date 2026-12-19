@@ -130,7 +130,7 @@ triangle = triangle.replace(old_call, ", i_scanline,")
 old_increment = "\t\t\t\t\t\t\tf_410 += anInt1705;"
 new_increment = (
     old_increment + "\n"
-    "\t\t\t\t\t\t\ti_scanline += anInt1705;"
+    + old_increment[:-len("f_410 += anInt1705;")] + "i_scanline += anInt1705;"
 )
 if triangle.count(old_increment) != 4:
     raise SystemExit(f"expected four while-loop row increments, found {triangle.count(old_increment)}")
