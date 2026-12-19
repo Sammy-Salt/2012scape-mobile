@@ -24,7 +24,7 @@ void jaggl_cache_invalidate_uniforms(void);
 extern unsigned long long jg_skipped;
 
 #define GLFN(NAME, RET, ARGS) \
-	static RET (*volatile fn) ARGS; \
+	static RET (*fn) ARGS; \
 	if (!fn) fn = (RET (*) ARGS) jaggl_glsym(#NAME)
 
 
