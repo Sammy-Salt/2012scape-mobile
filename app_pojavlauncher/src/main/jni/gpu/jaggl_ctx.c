@@ -65,6 +65,8 @@ static EGLSurface g_surf;
 static void *g_gl4es;
 static int g_swapCalls;
 static volatile long long g_swaps;
+unsigned long long jg_gl_ns, jg_draw_ns, jg_calls, jg_draws;
+static unsigned long long g_swapNs, g_statStart, g_statSwaps;
 static int g_es = 2;
 
 static int load_egl(void) {
@@ -233,11 +235,25 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_surfaceResized(JNIEnv *env, jobject sel
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_setSwapInterval(JNIEnv *env, jobject self, jint i) { if (g_dpy) p_eglSwapInterval(g_dpy, i); }
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_swapBuffers(JNIEnv *env, jobject self, jlong s) {
 	if (!g_surf) return;
-	if (p_eglSwapBuffers(g_dpy, g_surf)) { g_swaps++; return; }
-	{
-		EGLint e = p_eglGetError();
-		if (g_swapCalls++ < 5) LOGE("eglSwapBuffers failed: %04x", e);
+	unsigned long long t0 = jg_now();
+	EGLBoolean ok = p_eglSwapBuffers(g_dpy, g_surf);
+	unsigned long long t1 = jg_now();
+	g_swapNs += t1 - t0;
+	if (ok) {
+		g_swaps++;
+		if (!g_statStart) { g_statStart = t1; g_statSwaps = g_swaps; }
+		else if (t1 - g_statStart >= 3000000000ull) {
+			double secs = (t1 - g_statStart) / 1e9, frames = (double)(g_swaps - g_statSwaps);
+			if (frames > 0)
+				LOGI("perf: %.1f fps | per frame: %.1f ms in GL calls (%.1f ms in %.0f draws, %.0f other calls) | %.1f ms waiting in swap | %.1f ms everything else on this thread",
+					frames / secs, jg_gl_ns / 1e6 / frames, jg_draw_ns / 1e6 / frames, jg_draws / frames, (jg_calls - jg_draws) / frames,
+					g_swapNs / 1e6 / frames, 1000.0 * secs / frames - (jg_gl_ns + g_swapNs) / 1e6 / frames);
+			jg_gl_ns = jg_draw_ns = jg_calls = jg_draws = 0; g_swapNs = 0; g_statStart = t1; g_statSwaps = g_swaps;
+		}
+		return;
 	}
+	EGLint e = p_eglGetError();
+	if (g_swapCalls++ < 5) LOGE("eglSwapBuffers failed: %04x", e);
 }
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_release(JNIEnv *env, jobject self) {
 	if (g_dpy) p_eglMakeCurrent(g_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);

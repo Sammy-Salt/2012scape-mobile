@@ -113,13 +113,17 @@ for _, ret, name, plist in natives:
             cargs.append("a%d" % k); cproto.append(CT[t])
         k += 1
     rc = {'void': 'void', 'int': 'int32_t', 'boolean': 'unsigned char', 'float': 'float', 'long': 'void*'}[ret]
-    lines = ["GLFN(%s, %s, (%s));" % (gl, rc, ", ".join(cproto) if cproto else "void")]
+    isdraw = name.startswith('glDraw')
+    tick = "JG_TICK_END(%s);" % ("1" if isdraw else "0")
+    lines = ["GLFN(%s, %s, (%s));" % (gl, rc, ", ".join(cproto) if cproto else "void"), "unsigned long long t0 = jg_now();"]
     lines += pre
     if ret == 'void':
         lines.append("if (fn) fn(%s);" % ", ".join(cargs))
+        lines.append(tick)
         lines += post
     else:
         lines.append("%s r = fn ? fn(%s) : 0;" % (rc, ", ".join(cargs)))
+        lines.append(tick)
         lines += post
         lines.append("return (%s)r;" % JT[ret])
     out.append(head + " {")

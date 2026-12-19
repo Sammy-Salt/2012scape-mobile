@@ -3,237 +3,325 @@
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glActiveTexture(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glActiveTexture, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glAlphaFunc(JNIEnv *env, jclass cls, jint a0, jfloat a1) {
 	GLFN(glAlphaFunc, void, (int32_t, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glAttachShader(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glAttachShader, void, (int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBegin(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glBegin, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBindAttribLocation(JNIEnv *env, jclass cls, jint a0, jint a1, jstring a2) {
 	GLFN(glBindAttribLocation, void, (int32_t, int32_t, const char*));
+	unsigned long long t0 = jg_now();
 	const char *s2 = a2 ? (*env)->GetStringUTFChars(env, a2, 0) : 0;
 	if (fn) fn(a0, a1, s2);
+	JG_TICK_END(0);
 	if (s2) (*env)->ReleaseStringUTFChars(env, a2, s2);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBindBufferARB(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glBindBufferARB, void, (int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBindFramebufferEXT(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glBindFramebufferEXT, void, (int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBindProgramARB(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glBindProgramARB, void, (int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBindRenderbufferEXT(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glBindRenderbufferEXT, void, (int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBindTexture(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glBindTexture, void, (int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBlendColor(JNIEnv *env, jclass cls, jfloat a0, jfloat a1, jfloat a2, jfloat a3) {
 	GLFN(glBlendColor, void, (float, float, float, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBlendFunc(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glBlendFunc, void, (int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBlendFuncSeparate(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3) {
 	GLFN(glBlendFuncSeparate, void, (int32_t, int32_t, int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBlitFramebufferEXT(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jint a4, jint a5, jint a6, jint a7, jint a8, jint a9) {
 	GLFN(glBlitFramebufferEXT, void, (int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBufferDataARBa(JNIEnv *env, jclass cls, jint a0, jint a1, jlong a2, jint a3) {
 	GLFN(glBufferDataARB, void, (int32_t, int32_t, void*, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, (void*)(intptr_t)a2, a3);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBufferDataARBub(JNIEnv *env, jclass cls, jint a0, jint a1, jbyteArray a2, jint a3, jint a4) {
 	GLFN(glBufferDataARB, void, (int32_t, int32_t, void*, int32_t));
+	unsigned long long t0 = jg_now();
 	jbyte *p2 = a2 ? (jbyte*)(*env)->GetPrimitiveArrayCritical(env, a2, 0) : 0;
 	if (fn) fn(a0, a1, p2 ? p2 + a3 : 0, a4);
+	JG_TICK_END(0);
 	if (p2) (*env)->ReleasePrimitiveArrayCritical(env, a2, p2, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBufferSubDataARBa(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jlong a3) {
 	GLFN(glBufferSubDataARB, void, (int32_t, int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, (void*)(intptr_t)a3);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glBufferSubDataARBub(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jbyteArray a3, jint a4) {
 	GLFN(glBufferSubDataARB, void, (int32_t, int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jbyte *p3 = a3 ? (jbyte*)(*env)->GetPrimitiveArrayCritical(env, a3, 0) : 0;
 	if (fn) fn(a0, a1, a2, p3 ? p3 + a4 : 0);
+	JG_TICK_END(0);
 	if (p3) (*env)->ReleasePrimitiveArrayCritical(env, a3, p3, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glCallList(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glCallList, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT jint JNICALL Java_jaggl_OpenGL_glCheckFramebufferStatusEXT(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glCheckFramebufferStatusEXT, int32_t, (int32_t));
+	unsigned long long t0 = jg_now();
 	int32_t r = fn ? fn(a0) : 0;
+	JG_TICK_END(0);
 	return (jint)r;
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glClear(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glClear, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glClearColor(JNIEnv *env, jclass cls, jfloat a0, jfloat a1, jfloat a2, jfloat a3) {
 	GLFN(glClearColor, void, (float, float, float, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glClearDepth(JNIEnv *env, jclass cls, jfloat a0) {
 	GLFN(glClearDepth, void, (double));
+	unsigned long long t0 = jg_now();
 	if (fn) fn((double)a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glClientActiveTexture(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glClientActiveTexture, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glColor3f(JNIEnv *env, jclass cls, jfloat a0, jfloat a1, jfloat a2) {
 	GLFN(glColor3f, void, (float, float, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glColor3ub(JNIEnv *env, jclass cls, jbyte a0, jbyte a1, jbyte a2) {
 	GLFN(glColor3ub, void, (signed char, signed char, signed char));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glColor4f(JNIEnv *env, jclass cls, jfloat a0, jfloat a1, jfloat a2, jfloat a3) {
 	GLFN(glColor4f, void, (float, float, float, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glColor4ub(JNIEnv *env, jclass cls, jbyte a0, jbyte a1, jbyte a2, jbyte a3) {
 	GLFN(glColor4ub, void, (signed char, signed char, signed char, signed char));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glColorMask(JNIEnv *env, jclass cls, jboolean a0, jboolean a1, jboolean a2, jboolean a3) {
 	GLFN(glColorMask, void, (unsigned char, unsigned char, unsigned char, unsigned char));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glColorMaterial(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glColorMaterial, void, (int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glColorPointer(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jlong a3) {
 	GLFN(glColorPointer, void, (int32_t, int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, (void*)(intptr_t)a3);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glCompileShader(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glCompileShader, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glCompressedTexImage2Dub(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jint a4, jint a5, jint a6, jbyteArray a7, jint a8) {
 	GLFN(glCompressedTexImage2D, void, (int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jbyte *p7 = a7 ? (jbyte*)(*env)->GetPrimitiveArrayCritical(env, a7, 0) : 0;
 	if (fn) fn(a0, a1, a2, a3, a4, a5, a6, p7 ? p7 + a8 : 0);
+	JG_TICK_END(0);
 	if (p7) (*env)->ReleasePrimitiveArrayCritical(env, a7, p7, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glCopyPixels(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jint a4) {
 	GLFN(glCopyPixels, void, (int32_t, int32_t, int32_t, int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3, a4);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glCopyTexImage2D(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jint a4, jint a5, jint a6, jint a7) {
 	GLFN(glCopyTexImage2D, void, (int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3, a4, a5, a6, a7);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glCopyTexSubImage2D(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jint a4, jint a5, jint a6, jint a7) {
 	GLFN(glCopyTexSubImage2D, void, (int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3, a4, a5, a6, a7);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glCopyTexSubImage3D(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jint a4, jint a5, jint a6, jint a7, jint a8) {
 	GLFN(glCopyTexSubImage3D, void, (int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3, a4, a5, a6, a7, a8);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT jint JNICALL Java_jaggl_OpenGL_glCreateProgram(JNIEnv *env, jclass cls) {
 	GLFN(glCreateProgram, int32_t, (void));
+	unsigned long long t0 = jg_now();
 	int32_t r = fn ? fn() : 0;
+	JG_TICK_END(0);
 	return (jint)r;
 }
 
 JNIEXPORT jint JNICALL Java_jaggl_OpenGL_glCreateShader(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glCreateShader, int32_t, (int32_t));
+	unsigned long long t0 = jg_now();
 	int32_t r = fn ? fn(a0) : 0;
+	JG_TICK_END(0);
 	return (jint)r;
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glCullFace(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glCullFace, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDeleteBuffersARB(JNIEnv *env, jclass cls, jint a0, jintArray a1, jint a2) {
 	GLFN(glDeleteBuffersARB, void, (int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jint *p1 = a1 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a1, 0) : 0;
 	if (fn) fn(a0, p1 ? p1 + a2 : 0);
+	JG_TICK_END(0);
 	if (p1) (*env)->ReleasePrimitiveArrayCritical(env, a1, p1, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDeleteFramebuffersEXT(JNIEnv *env, jclass cls, jint a0, jintArray a1, jint a2) {
 	GLFN(glDeleteFramebuffersEXT, void, (int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jint *p1 = a1 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a1, 0) : 0;
 	if (fn) fn(a0, p1 ? p1 + a2 : 0);
+	JG_TICK_END(0);
 	if (p1) (*env)->ReleasePrimitiveArrayCritical(env, a1, p1, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDeleteLists(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glDeleteLists, void, (int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDeleteProgram(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glDeleteProgram, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDeleteProgramARB(JNIEnv *env, jclass cls, jint a0) {
@@ -243,188 +331,256 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDeleteProgramARB(JNIEnv *env, jclass 
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDeleteRenderbuffersEXT(JNIEnv *env, jclass cls, jint a0, jintArray a1, jint a2) {
 	GLFN(glDeleteRenderbuffersEXT, void, (int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jint *p1 = a1 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a1, 0) : 0;
 	if (fn) fn(a0, p1 ? p1 + a2 : 0);
+	JG_TICK_END(0);
 	if (p1) (*env)->ReleasePrimitiveArrayCritical(env, a1, p1, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDeleteShader(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glDeleteShader, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDeleteTextures(JNIEnv *env, jclass cls, jint a0, jintArray a1, jint a2) {
 	GLFN(glDeleteTextures, void, (int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jint *p1 = a1 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a1, 0) : 0;
 	if (fn) fn(a0, p1 ? p1 + a2 : 0);
+	JG_TICK_END(0);
 	if (p1) (*env)->ReleasePrimitiveArrayCritical(env, a1, p1, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDepthFunc(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glDepthFunc, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDepthMask(JNIEnv *env, jclass cls, jboolean a0) {
 	GLFN(glDepthMask, void, (unsigned char));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDepthRange(JNIEnv *env, jclass cls, jfloat a0, jfloat a1) {
 	GLFN(glDepthRange, void, (double, double));
+	unsigned long long t0 = jg_now();
 	if (fn) fn((double)a0, (double)a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDetachShader(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glDetachShader, void, (int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDisable(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glDisable, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDisableClientState(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glDisableClientState, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDisableVertexAttribArray(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glDisableVertexAttribArray, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDrawArrays(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2) {
 	GLFN(glDrawArrays, void, (int32_t, int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2);
+	JG_TICK_END(1);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDrawBuffer(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glDrawBuffer, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(1);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDrawBuffersARB(JNIEnv *env, jclass cls, jint a0, jintArray a1, jint a2) {
 	GLFN(glDrawBuffersARB, void, (int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jint *p1 = a1 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a1, 0) : 0;
 	if (fn) fn(a0, p1 ? p1 + a2 : 0);
+	JG_TICK_END(1);
 	if (p1) (*env)->ReleasePrimitiveArrayCritical(env, a1, p1, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDrawElements(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jlong a3) {
 	GLFN(glDrawElements, void, (int32_t, int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, (void*)(intptr_t)a3);
+	JG_TICK_END(1);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDrawPixelsi(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jintArray a4, jint a5) {
 	GLFN(glDrawPixels, void, (int32_t, int32_t, int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jint *p4 = a4 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a4, 0) : 0;
 	if (fn) fn(a0, a1, a2, a3, p4 ? p4 + a5 : 0);
+	JG_TICK_END(1);
 	if (p4) (*env)->ReleasePrimitiveArrayCritical(env, a4, p4, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glDrawPixelsub(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jbyteArray a4, jint a5) {
 	GLFN(glDrawPixels, void, (int32_t, int32_t, int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jbyte *p4 = a4 ? (jbyte*)(*env)->GetPrimitiveArrayCritical(env, a4, 0) : 0;
 	if (fn) fn(a0, a1, a2, a3, p4 ? p4 + a5 : 0);
+	JG_TICK_END(1);
 	if (p4) (*env)->ReleasePrimitiveArrayCritical(env, a4, p4, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glEnable(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glEnable, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glEnableClientState(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glEnableClientState, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glEnableVertexAttribArray(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glEnableVertexAttribArray, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glEnd(JNIEnv *env, jclass cls) {
 	GLFN(glEnd, void, (void));
+	unsigned long long t0 = jg_now();
 	if (fn) fn();
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glEndList(JNIEnv *env, jclass cls) {
 	GLFN(glEndList, void, (void));
+	unsigned long long t0 = jg_now();
 	if (fn) fn();
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glFinish(JNIEnv *env, jclass cls) {
 	GLFN(glFinish, void, (void));
+	unsigned long long t0 = jg_now();
 	if (fn) fn();
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glFlush(JNIEnv *env, jclass cls) {
 	GLFN(glFlush, void, (void));
+	unsigned long long t0 = jg_now();
 	if (fn) fn();
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glFogf(JNIEnv *env, jclass cls, jint a0, jfloat a1) {
 	GLFN(glFogf, void, (int32_t, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glFogfv(JNIEnv *env, jclass cls, jint a0, jfloatArray a1, jint a2) {
 	GLFN(glFogfv, void, (int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jfloat *p1 = a1 ? (jfloat*)(*env)->GetPrimitiveArrayCritical(env, a1, 0) : 0;
 	if (fn) fn(a0, p1 ? p1 + a2 : 0);
+	JG_TICK_END(0);
 	if (p1) (*env)->ReleasePrimitiveArrayCritical(env, a1, p1, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glFogi(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glFogi, void, (int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glFramebufferRenderbufferEXT(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3) {
 	GLFN(glFramebufferRenderbufferEXT, void, (int32_t, int32_t, int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glFramebufferTexture2DEXT(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jint a4) {
 	GLFN(glFramebufferTexture2DEXT, void, (int32_t, int32_t, int32_t, int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3, a4);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glFramebufferTexture3DEXT(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jint a4, jint a5) {
 	GLFN(glFramebufferTexture3DEXT, void, (int32_t, int32_t, int32_t, int32_t, int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3, a4, a5);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glFrustum(JNIEnv *env, jclass cls, jdouble a0, jdouble a1, jdouble a2, jdouble a3, jdouble a4, jdouble a5) {
 	GLFN(glFrustum, void, (double, double, double, double, double, double));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3, a4, a5);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glGenBuffersARB(JNIEnv *env, jclass cls, jint a0, jintArray a1, jint a2) {
 	GLFN(glGenBuffersARB, void, (int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jint *p1 = a1 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a1, 0) : 0;
 	if (fn) fn(a0, p1 ? p1 + a2 : 0);
+	JG_TICK_END(0);
 	if (p1) (*env)->ReleasePrimitiveArrayCritical(env, a1, p1, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glGenerateMipmapEXT(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glGenerateMipmapEXT, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glGenFramebuffersEXT(JNIEnv *env, jclass cls, jint a0, jintArray a1, jint a2) {
 	GLFN(glGenFramebuffersEXT, void, (int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jint *p1 = a1 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a1, 0) : 0;
 	if (fn) fn(a0, p1 ? p1 + a2 : 0);
+	JG_TICK_END(0);
 	if (p1) (*env)->ReleasePrimitiveArrayCritical(env, a1, p1, 0);
 }
 
 JNIEXPORT jint JNICALL Java_jaggl_OpenGL_glGenLists(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glGenLists, int32_t, (int32_t));
+	unsigned long long t0 = jg_now();
 	int32_t r = fn ? fn(a0) : 0;
+	JG_TICK_END(0);
 	return (jint)r;
 }
 
@@ -436,82 +592,104 @@ JNIEXPORT jint JNICALL Java_jaggl_OpenGL_glGenProgramARB(JNIEnv *env, jclass cls
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glGenRenderbuffersEXT(JNIEnv *env, jclass cls, jint a0, jintArray a1, jint a2) {
 	GLFN(glGenRenderbuffersEXT, void, (int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jint *p1 = a1 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a1, 0) : 0;
 	if (fn) fn(a0, p1 ? p1 + a2 : 0);
+	JG_TICK_END(0);
 	if (p1) (*env)->ReleasePrimitiveArrayCritical(env, a1, p1, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glGenTextures(JNIEnv *env, jclass cls, jint a0, jintArray a1, jint a2) {
 	GLFN(glGenTextures, void, (int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jint *p1 = a1 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a1, 0) : 0;
 	if (fn) fn(a0, p1 ? p1 + a2 : 0);
+	JG_TICK_END(0);
 	if (p1) (*env)->ReleasePrimitiveArrayCritical(env, a1, p1, 0);
 }
 
 JNIEXPORT jint JNICALL Java_jaggl_OpenGL_glGetAttribLocation(JNIEnv *env, jclass cls, jint a0, jstring a1) {
 	GLFN(glGetAttribLocation, int32_t, (int32_t, const char*));
+	unsigned long long t0 = jg_now();
 	const char *s1 = a1 ? (*env)->GetStringUTFChars(env, a1, 0) : 0;
 	int32_t r = fn ? fn(a0, s1) : 0;
+	JG_TICK_END(0);
 	if (s1) (*env)->ReleaseStringUTFChars(env, a1, s1);
 	return (jint)r;
 }
 
 JNIEXPORT jint JNICALL Java_jaggl_OpenGL_glGetError(JNIEnv *env, jclass cls) {
 	GLFN(glGetError, int32_t, (void));
+	unsigned long long t0 = jg_now();
 	int32_t r = fn ? fn() : 0;
+	JG_TICK_END(0);
 	return (jint)r;
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glGetFloatv(JNIEnv *env, jclass cls, jint a0, jfloatArray a1, jint a2) {
 	GLFN(glGetFloatv, void, (int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jfloat *p1 = a1 ? (jfloat*)(*env)->GetPrimitiveArrayCritical(env, a1, 0) : 0;
 	if (fn) fn(a0, p1 ? p1 + a2 : 0);
+	JG_TICK_END(0);
 	if (p1) (*env)->ReleasePrimitiveArrayCritical(env, a1, p1, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glGetIntegerv(JNIEnv *env, jclass cls, jint a0, jintArray a1, jint a2) {
 	GLFN(glGetIntegerv, void, (int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jint *p1 = a1 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a1, 0) : 0;
 	if (fn) fn(a0, p1 ? p1 + a2 : 0);
+	JG_TICK_END(0);
 	if (p1) (*env)->ReleasePrimitiveArrayCritical(env, a1, p1, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glGetProgramInfoLog(JNIEnv *env, jclass cls, jint a0, jint a1, jintArray a2, jint a3, jbyteArray a4, jint a5) {
 	GLFN(glGetProgramInfoLog, void, (int32_t, int32_t, void*, void*));
+	unsigned long long t0 = jg_now();
 	jint *p2 = a2 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a2, 0) : 0;
 	jbyte *p4 = a4 ? (jbyte*)(*env)->GetPrimitiveArrayCritical(env, a4, 0) : 0;
 	if (fn) fn(a0, a1, p2 ? p2 + a3 : 0, p4 ? p4 + a5 : 0);
+	JG_TICK_END(0);
 	if (p2) (*env)->ReleasePrimitiveArrayCritical(env, a2, p2, 0);
 	if (p4) (*env)->ReleasePrimitiveArrayCritical(env, a4, p4, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glGetProgramiv(JNIEnv *env, jclass cls, jint a0, jint a1, jintArray a2, jint a3) {
 	GLFN(glGetProgramiv, void, (int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jint *p2 = a2 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a2, 0) : 0;
 	if (fn) fn(a0, a1, p2 ? p2 + a3 : 0);
+	JG_TICK_END(0);
 	if (p2) (*env)->ReleasePrimitiveArrayCritical(env, a2, p2, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glGetProgramivARB(JNIEnv *env, jclass cls, jint a0, jint a1, jintArray a2, jint a3) {
 	GLFN(glGetProgramivARB, void, (int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jint *p2 = a2 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a2, 0) : 0;
 	if (fn) fn(a0, a1, p2 ? p2 + a3 : 0);
+	JG_TICK_END(0);
 	if (p2) (*env)->ReleasePrimitiveArrayCritical(env, a2, p2, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glGetShaderInfoLog(JNIEnv *env, jclass cls, jint a0, jint a1, jintArray a2, jint a3, jbyteArray a4, jint a5) {
 	GLFN(glGetShaderInfoLog, void, (int32_t, int32_t, void*, void*));
+	unsigned long long t0 = jg_now();
 	jint *p2 = a2 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a2, 0) : 0;
 	jbyte *p4 = a4 ? (jbyte*)(*env)->GetPrimitiveArrayCritical(env, a4, 0) : 0;
 	if (fn) fn(a0, a1, p2 ? p2 + a3 : 0, p4 ? p4 + a5 : 0);
+	JG_TICK_END(0);
 	if (p2) (*env)->ReleasePrimitiveArrayCritical(env, a2, p2, 0);
 	if (p4) (*env)->ReleasePrimitiveArrayCritical(env, a4, p4, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glGetShaderiv(JNIEnv *env, jclass cls, jint a0, jint a1, jintArray a2, jint a3) {
 	GLFN(glGetShaderiv, void, (int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jint *p2 = a2 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a2, 0) : 0;
 	if (fn) fn(a0, a1, p2 ? p2 + a3 : 0);
+	JG_TICK_END(0);
 	if (p2) (*env)->ReleasePrimitiveArrayCritical(env, a2, p2, 0);
 }
 
@@ -522,22 +700,28 @@ JNIEXPORT jstring JNICALL Java_jaggl_OpenGL_glGetString(JNIEnv *env, jclass cls,
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glGetTexImage(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jbyteArray a4) {
 	GLFN(glGetTexImage, void, (int32_t, int32_t, int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jbyte *p4 = a4 ? (jbyte*)(*env)->GetPrimitiveArrayCritical(env, a4, 0) : 0;
 	if (fn) fn(a0, a1, a2, a3, p4 ? p4 : 0);
+	JG_TICK_END(0);
 	if (p4) (*env)->ReleasePrimitiveArrayCritical(env, a4, p4, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glGetTexImagei(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jintArray a4, jint a5) {
 	GLFN(glGetTexImage, void, (int32_t, int32_t, int32_t, int32_t, void*, int32_t));
+	unsigned long long t0 = jg_now();
 	jint *p4 = a4 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a4, 0) : 0;
 	if (fn) fn(a0, a1, a2, a3, p4 ? p4 : 0, a5);
+	JG_TICK_END(0);
 	if (p4) (*env)->ReleasePrimitiveArrayCritical(env, a4, p4, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glGetTexImageub(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jbyteArray a4, jint a5) {
 	GLFN(glGetTexImage, void, (int32_t, int32_t, int32_t, int32_t, void*, int32_t));
+	unsigned long long t0 = jg_now();
 	jbyte *p4 = a4 ? (jbyte*)(*env)->GetPrimitiveArrayCritical(env, a4, 0) : 0;
 	if (fn) fn(a0, a1, a2, a3, p4 ? p4 : 0, a5);
+	JG_TICK_END(0);
 	if (p4) (*env)->ReleasePrimitiveArrayCritical(env, a4, p4, 0);
 }
 
@@ -553,55 +737,73 @@ JNIEXPORT jint JNICALL Java_jaggl_OpenGL_glGetTexLevelParameteriv(JNIEnv *env, j
 
 JNIEXPORT jint JNICALL Java_jaggl_OpenGL_glGetUniformLocation(JNIEnv *env, jclass cls, jint a0, jstring a1) {
 	GLFN(glGetUniformLocation, int32_t, (int32_t, const char*));
+	unsigned long long t0 = jg_now();
 	const char *s1 = a1 ? (*env)->GetStringUTFChars(env, a1, 0) : 0;
 	int32_t r = fn ? fn(a0, s1) : 0;
+	JG_TICK_END(0);
 	if (s1) (*env)->ReleaseStringUTFChars(env, a1, s1);
 	return (jint)r;
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glHint(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glHint, void, (int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glLightf(JNIEnv *env, jclass cls, jint a0, jint a1, jfloat a2) {
 	GLFN(glLightf, void, (int32_t, int32_t, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glLightfv(JNIEnv *env, jclass cls, jint a0, jint a1, jfloatArray a2, jint a3) {
 	GLFN(glLightfv, void, (int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jfloat *p2 = a2 ? (jfloat*)(*env)->GetPrimitiveArrayCritical(env, a2, 0) : 0;
 	if (fn) fn(a0, a1, p2 ? p2 + a3 : 0);
+	JG_TICK_END(0);
 	if (p2) (*env)->ReleasePrimitiveArrayCritical(env, a2, p2, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glLightModelfv(JNIEnv *env, jclass cls, jint a0, jfloatArray a1, jint a2) {
 	GLFN(glLightModelfv, void, (int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jfloat *p1 = a1 ? (jfloat*)(*env)->GetPrimitiveArrayCritical(env, a1, 0) : 0;
 	if (fn) fn(a0, p1 ? p1 + a2 : 0);
+	JG_TICK_END(0);
 	if (p1) (*env)->ReleasePrimitiveArrayCritical(env, a1, p1, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glLineWidth(JNIEnv *env, jclass cls, jfloat a0) {
 	GLFN(glLineWidth, void, (float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glLinkProgram(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glLinkProgram, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glLoadIdentity(JNIEnv *env, jclass cls) {
 	GLFN(glLoadIdentity, void, (void));
+	unsigned long long t0 = jg_now();
 	if (fn) fn();
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glLoadMatrixf(JNIEnv *env, jclass cls, jfloatArray a0, jint a1) {
 	GLFN(glLoadMatrixf, void, (void*));
+	unsigned long long t0 = jg_now();
 	jfloat *p0 = a0 ? (jfloat*)(*env)->GetPrimitiveArrayCritical(env, a0, 0) : 0;
 	if (fn) fn(p0 ? p0 + a1 : 0);
+	JG_TICK_END(0);
 	if (p0) (*env)->ReleasePrimitiveArrayCritical(env, a0, p0, 0);
 }
 
@@ -612,102 +814,140 @@ JNIEXPORT jlong JNICALL Java_jaggl_OpenGL_glMapBufferARB(JNIEnv *env, jclass cls
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glMaterialfv(JNIEnv *env, jclass cls, jint a0, jint a1, jfloatArray a2, jint a3) {
 	GLFN(glMaterialfv, void, (int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jfloat *p2 = a2 ? (jfloat*)(*env)->GetPrimitiveArrayCritical(env, a2, 0) : 0;
 	if (fn) fn(a0, a1, p2 ? p2 + a3 : 0);
+	JG_TICK_END(0);
 	if (p2) (*env)->ReleasePrimitiveArrayCritical(env, a2, p2, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glMatrixMode(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glMatrixMode, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glMultiTexCoord2f(JNIEnv *env, jclass cls, jint a0, jfloat a1, jfloat a2) {
 	GLFN(glMultiTexCoord2f, void, (int32_t, float, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glMultiTexCoord2i(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2) {
 	GLFN(glMultiTexCoord2i, void, (int32_t, int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glMultiTexCoord3i(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3) {
 	GLFN(glMultiTexCoord3i, void, (int32_t, int32_t, int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glMultMatrixf(JNIEnv *env, jclass cls, jfloatArray a0, jint a1) {
 	GLFN(glMultMatrixf, void, (void*));
+	unsigned long long t0 = jg_now();
 	jfloat *p0 = a0 ? (jfloat*)(*env)->GetPrimitiveArrayCritical(env, a0, 0) : 0;
 	if (fn) fn(p0 ? p0 + a1 : 0);
+	JG_TICK_END(0);
 	if (p0) (*env)->ReleasePrimitiveArrayCritical(env, a0, p0, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glNewList(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glNewList, void, (int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glNormal3f(JNIEnv *env, jclass cls, jfloat a0, jfloat a1, jfloat a2) {
 	GLFN(glNormal3f, void, (float, float, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glNormalPointer(JNIEnv *env, jclass cls, jint a0, jint a1, jlong a2) {
 	GLFN(glNormalPointer, void, (int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, (void*)(intptr_t)a2);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glOrtho(JNIEnv *env, jclass cls, jdouble a0, jdouble a1, jdouble a2, jdouble a3, jdouble a4, jdouble a5) {
 	GLFN(glOrtho, void, (double, double, double, double, double, double));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3, a4, a5);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glPixelStorei(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glPixelStorei, void, (int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glPixelTransferf(JNIEnv *env, jclass cls, jint a0, jfloat a1) {
 	GLFN(glPixelTransferf, void, (int32_t, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glPixelZoom(JNIEnv *env, jclass cls, jfloat a0, jfloat a1) {
 	GLFN(glPixelZoom, void, (float, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glPointSize(JNIEnv *env, jclass cls, jfloat a0) {
 	GLFN(glPointSize, void, (float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glPolygonMode(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glPolygonMode, void, (int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glPopAttrib(JNIEnv *env, jclass cls) {
 	GLFN(glPopAttrib, void, (void));
+	unsigned long long t0 = jg_now();
 	if (fn) fn();
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glPopMatrix(JNIEnv *env, jclass cls) {
 	GLFN(glPopMatrix, void, (void));
+	unsigned long long t0 = jg_now();
 	if (fn) fn();
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glProgramLocalParameter4fARB(JNIEnv *env, jclass cls, jint a0, jint a1, jfloat a2, jfloat a3, jfloat a4, jfloat a5) {
 	GLFN(glProgramLocalParameter4fARB, void, (int32_t, int32_t, float, float, float, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3, a4, a5);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glProgramLocalParameter4fvARB(JNIEnv *env, jclass cls, jint a0, jint a1, jfloatArray a2, jint a3) {
 	GLFN(glProgramLocalParameter4fvARB, void, (int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jfloat *p2 = a2 ? (jfloat*)(*env)->GetPrimitiveArrayCritical(env, a2, 0) : 0;
 	if (fn) fn(a0, a1, p2 ? p2 + a3 : 0);
+	JG_TICK_END(0);
 	if (p2) (*env)->ReleasePrimitiveArrayCritical(env, a2, p2, 0);
 }
 
@@ -724,66 +964,90 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_glProgramStringARB(JNIEnv *env, jclass 
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glPushAttrib(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glPushAttrib, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glPushMatrix(JNIEnv *env, jclass cls) {
 	GLFN(glPushMatrix, void, (void));
+	unsigned long long t0 = jg_now();
 	if (fn) fn();
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glRasterPos2i(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glRasterPos2i, void, (int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glReadBuffer(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glReadBuffer, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glReadPixelsi(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jint a4, jint a5, jintArray a6, jint a7) {
 	GLFN(glReadPixels, void, (int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jint *p6 = a6 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a6, 0) : 0;
 	if (fn) fn(a0, a1, a2, a3, a4, a5, p6 ? p6 + a7 : 0);
+	JG_TICK_END(0);
 	if (p6) (*env)->ReleasePrimitiveArrayCritical(env, a6, p6, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glReadPixelsub(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jint a4, jint a5, jbyteArray a6, jint a7) {
 	GLFN(glReadPixels, void, (int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jbyte *p6 = a6 ? (jbyte*)(*env)->GetPrimitiveArrayCritical(env, a6, 0) : 0;
 	if (fn) fn(a0, a1, a2, a3, a4, a5, p6 ? p6 + a7 : 0);
+	JG_TICK_END(0);
 	if (p6) (*env)->ReleasePrimitiveArrayCritical(env, a6, p6, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glRenderbufferStorageEXT(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3) {
 	GLFN(glRenderbufferStorageEXT, void, (int32_t, int32_t, int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glRenderbufferStorageMultisampleEXT(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jint a4) {
 	GLFN(glRenderbufferStorageMultisampleEXT, void, (int32_t, int32_t, int32_t, int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3, a4);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glRotatef(JNIEnv *env, jclass cls, jfloat a0, jfloat a1, jfloat a2, jfloat a3) {
 	GLFN(glRotatef, void, (float, float, float, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glScalef(JNIEnv *env, jclass cls, jfloat a0, jfloat a1, jfloat a2) {
 	GLFN(glScalef, void, (float, float, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glScissor(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3) {
 	GLFN(glScissor, void, (int32_t, int32_t, int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glShadeModel(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glShadeModel, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glShaderSource(JNIEnv *env, jclass cls, jint a0, jstring a1) {
@@ -796,210 +1060,280 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_glShaderSource(JNIEnv *env, jclass cls,
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glStencilFunc(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2) {
 	GLFN(glStencilFunc, void, (int32_t, int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glStencilOp(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2) {
 	GLFN(glStencilOp, void, (int32_t, int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glTexCoord2f(JNIEnv *env, jclass cls, jfloat a0, jfloat a1) {
 	GLFN(glTexCoord2f, void, (float, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glTexCoord2i(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glTexCoord2i, void, (int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glTexCoord3f(JNIEnv *env, jclass cls, jfloat a0, jfloat a1, jfloat a2) {
 	GLFN(glTexCoord3f, void, (float, float, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glTexCoord3i(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2) {
 	GLFN(glTexCoord3i, void, (int32_t, int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glTexCoordPointer(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jlong a3) {
 	GLFN(glTexCoordPointer, void, (int32_t, int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, (void*)(intptr_t)a3);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glTexEnvf(JNIEnv *env, jclass cls, jint a0, jint a1, jfloat a2) {
 	GLFN(glTexEnvf, void, (int32_t, int32_t, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glTexEnvfv(JNIEnv *env, jclass cls, jint a0, jint a1, jfloatArray a2, jint a3) {
 	GLFN(glTexEnvfv, void, (int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jfloat *p2 = a2 ? (jfloat*)(*env)->GetPrimitiveArrayCritical(env, a2, 0) : 0;
 	if (fn) fn(a0, a1, p2 ? p2 + a3 : 0);
+	JG_TICK_END(0);
 	if (p2) (*env)->ReleasePrimitiveArrayCritical(env, a2, p2, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glTexEnvi(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2) {
 	GLFN(glTexEnvi, void, (int32_t, int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glTexGenfv(JNIEnv *env, jclass cls, jint a0, jint a1, jfloatArray a2, jint a3) {
 	GLFN(glTexGenfv, void, (int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jfloat *p2 = a2 ? (jfloat*)(*env)->GetPrimitiveArrayCritical(env, a2, 0) : 0;
 	if (fn) fn(a0, a1, p2 ? p2 + a3 : 0);
+	JG_TICK_END(0);
 	if (p2) (*env)->ReleasePrimitiveArrayCritical(env, a2, p2, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glTexGeni(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2) {
 	GLFN(glTexGeni, void, (int32_t, int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glTexImage1Dub(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jint a4, jint a5, jint a6, jbyteArray a7, jint a8) {
 	GLFN(glTexImage1D, void, (int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jbyte *p7 = a7 ? (jbyte*)(*env)->GetPrimitiveArrayCritical(env, a7, 0) : 0;
 	if (fn) fn(a0, a1, a2, a3, a4, a5, a6, p7 ? p7 + a8 : 0);
+	JG_TICK_END(0);
 	if (p7) (*env)->ReleasePrimitiveArrayCritical(env, a7, p7, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glTexImage2Df(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jint a4, jint a5, jint a6, jint a7, jfloatArray a8, jint a9) {
 	GLFN(glTexImage2D, void, (int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jfloat *p8 = a8 ? (jfloat*)(*env)->GetPrimitiveArrayCritical(env, a8, 0) : 0;
 	if (fn) fn(a0, a1, a2, a3, a4, a5, a6, a7, p8 ? p8 + a9 : 0);
+	JG_TICK_END(0);
 	if (p8) (*env)->ReleasePrimitiveArrayCritical(env, a8, p8, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glTexImage2Di(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jint a4, jint a5, jint a6, jint a7, jintArray a8, jint a9) {
 	GLFN(glTexImage2D, void, (int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jint *p8 = a8 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a8, 0) : 0;
 	if (fn) fn(a0, a1, a2, a3, a4, a5, a6, a7, p8 ? p8 + a9 : 0);
+	JG_TICK_END(0);
 	if (p8) (*env)->ReleasePrimitiveArrayCritical(env, a8, p8, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glTexImage2Dub(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jint a4, jint a5, jint a6, jint a7, jbyteArray a8, jint a9) {
 	GLFN(glTexImage2D, void, (int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jbyte *p8 = a8 ? (jbyte*)(*env)->GetPrimitiveArrayCritical(env, a8, 0) : 0;
 	if (fn) fn(a0, a1, a2, a3, a4, a5, a6, a7, p8 ? p8 + a9 : 0);
+	JG_TICK_END(0);
 	if (p8) (*env)->ReleasePrimitiveArrayCritical(env, a8, p8, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glTexImage3Dub(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jint a4, jint a5, jint a6, jint a7, jint a8, jbyteArray a9, jint a10) {
 	GLFN(glTexImage3D, void, (int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jbyte *p9 = a9 ? (jbyte*)(*env)->GetPrimitiveArrayCritical(env, a9, 0) : 0;
 	if (fn) fn(a0, a1, a2, a3, a4, a5, a6, a7, a8, p9 ? p9 + a10 : 0);
+	JG_TICK_END(0);
 	if (p9) (*env)->ReleasePrimitiveArrayCritical(env, a9, p9, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glTexParameterf(JNIEnv *env, jclass cls, jint a0, jint a1, jfloat a2) {
 	GLFN(glTexParameterf, void, (int32_t, int32_t, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glTexParameteri(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2) {
 	GLFN(glTexParameteri, void, (int32_t, int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glTexSubImage2Df(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jint a4, jint a5, jint a6, jint a7, jfloatArray a8, jint a9) {
 	GLFN(glTexSubImage2D, void, (int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jfloat *p8 = a8 ? (jfloat*)(*env)->GetPrimitiveArrayCritical(env, a8, 0) : 0;
 	if (fn) fn(a0, a1, a2, a3, a4, a5, a6, a7, p8 ? p8 + a9 : 0);
+	JG_TICK_END(0);
 	if (p8) (*env)->ReleasePrimitiveArrayCritical(env, a8, p8, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glTexSubImage2Di(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jint a4, jint a5, jint a6, jint a7, jintArray a8, jint a9) {
 	GLFN(glTexSubImage2D, void, (int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jint *p8 = a8 ? (jint*)(*env)->GetPrimitiveArrayCritical(env, a8, 0) : 0;
 	if (fn) fn(a0, a1, a2, a3, a4, a5, a6, a7, p8 ? p8 + a9 : 0);
+	JG_TICK_END(0);
 	if (p8) (*env)->ReleasePrimitiveArrayCritical(env, a8, p8, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glTexSubImage2Dub(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3, jint a4, jint a5, jint a6, jint a7, jbyteArray a8, jint a9) {
 	GLFN(glTexSubImage2D, void, (int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jbyte *p8 = a8 ? (jbyte*)(*env)->GetPrimitiveArrayCritical(env, a8, 0) : 0;
 	if (fn) fn(a0, a1, a2, a3, a4, a5, a6, a7, p8 ? p8 + a9 : 0);
+	JG_TICK_END(0);
 	if (p8) (*env)->ReleasePrimitiveArrayCritical(env, a8, p8, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glTranslatef(JNIEnv *env, jclass cls, jfloat a0, jfloat a1, jfloat a2) {
 	GLFN(glTranslatef, void, (float, float, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUniform1f(JNIEnv *env, jclass cls, jint a0, jfloat a1) {
 	GLFN(glUniform1f, void, (int32_t, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUniform1fv(JNIEnv *env, jclass cls, jint a0, jint a1, jfloatArray a2, jint a3) {
 	GLFN(glUniform1fv, void, (int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jfloat *p2 = a2 ? (jfloat*)(*env)->GetPrimitiveArrayCritical(env, a2, 0) : 0;
 	if (fn) fn(a0, a1, p2 ? p2 + a3 : 0);
+	JG_TICK_END(0);
 	if (p2) (*env)->ReleasePrimitiveArrayCritical(env, a2, p2, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUniform1i(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glUniform1i, void, (int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUniform2f(JNIEnv *env, jclass cls, jint a0, jfloat a1, jfloat a2) {
 	GLFN(glUniform2f, void, (int32_t, float, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUniform2fv(JNIEnv *env, jclass cls, jint a0, jint a1, jfloatArray a2, jint a3) {
 	GLFN(glUniform2fv, void, (int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jfloat *p2 = a2 ? (jfloat*)(*env)->GetPrimitiveArrayCritical(env, a2, 0) : 0;
 	if (fn) fn(a0, a1, p2 ? p2 + a3 : 0);
+	JG_TICK_END(0);
 	if (p2) (*env)->ReleasePrimitiveArrayCritical(env, a2, p2, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUniform3f(JNIEnv *env, jclass cls, jint a0, jfloat a1, jfloat a2, jfloat a3) {
 	GLFN(glUniform3f, void, (int32_t, float, float, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUniform3fv(JNIEnv *env, jclass cls, jint a0, jint a1, jfloatArray a2, jint a3) {
 	GLFN(glUniform3fv, void, (int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jfloat *p2 = a2 ? (jfloat*)(*env)->GetPrimitiveArrayCritical(env, a2, 0) : 0;
 	if (fn) fn(a0, a1, p2 ? p2 + a3 : 0);
+	JG_TICK_END(0);
 	if (p2) (*env)->ReleasePrimitiveArrayCritical(env, a2, p2, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUniform4f(JNIEnv *env, jclass cls, jint a0, jfloat a1, jfloat a2, jfloat a3, jfloat a4) {
 	GLFN(glUniform4f, void, (int32_t, float, float, float, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3, a4);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUniform4fv(JNIEnv *env, jclass cls, jint a0, jint a1, jfloatArray a2, jint a3) {
 	GLFN(glUniform4fv, void, (int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	jfloat *p2 = a2 ? (jfloat*)(*env)->GetPrimitiveArrayCritical(env, a2, 0) : 0;
 	if (fn) fn(a0, a1, p2 ? p2 + a3 : 0);
+	JG_TICK_END(0);
 	if (p2) (*env)->ReleasePrimitiveArrayCritical(env, a2, p2, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUniformMatrix2fv(JNIEnv *env, jclass cls, jint a0, jint a1, jboolean a2, jfloatArray a3, jint a4) {
 	GLFN(glUniformMatrix2fv, void, (int32_t, int32_t, unsigned char, void*));
+	unsigned long long t0 = jg_now();
 	jfloat *p3 = a3 ? (jfloat*)(*env)->GetPrimitiveArrayCritical(env, a3, 0) : 0;
 	if (fn) fn(a0, a1, a2, p3 ? p3 + a4 : 0);
+	JG_TICK_END(0);
 	if (p3) (*env)->ReleasePrimitiveArrayCritical(env, a3, p3, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUniformMatrix3fv(JNIEnv *env, jclass cls, jint a0, jint a1, jboolean a2, jfloatArray a3, jint a4) {
 	GLFN(glUniformMatrix3fv, void, (int32_t, int32_t, unsigned char, void*));
+	unsigned long long t0 = jg_now();
 	jfloat *p3 = a3 ? (jfloat*)(*env)->GetPrimitiveArrayCritical(env, a3, 0) : 0;
 	if (fn) fn(a0, a1, a2, p3 ? p3 + a4 : 0);
+	JG_TICK_END(0);
 	if (p3) (*env)->ReleasePrimitiveArrayCritical(env, a3, p3, 0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUniformMatrix4fv(JNIEnv *env, jclass cls, jint a0, jint a1, jboolean a2, jfloatArray a3, jint a4) {
 	GLFN(glUniformMatrix4fv, void, (int32_t, int32_t, unsigned char, void*));
+	unsigned long long t0 = jg_now();
 	jfloat *p3 = a3 ? (jfloat*)(*env)->GetPrimitiveArrayCritical(env, a3, 0) : 0;
 	if (fn) fn(a0, a1, a2, p3 ? p3 + a4 : 0);
+	JG_TICK_END(0);
 	if (p3) (*env)->ReleasePrimitiveArrayCritical(env, a3, p3, 0);
 }
 
@@ -1010,36 +1344,50 @@ JNIEXPORT jboolean JNICALL Java_jaggl_OpenGL_glUnmapBufferARB(JNIEnv *env, jclas
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glUseProgram(JNIEnv *env, jclass cls, jint a0) {
 	GLFN(glUseProgram, void, (int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glVertex2f(JNIEnv *env, jclass cls, jfloat a0, jfloat a1) {
 	GLFN(glVertex2f, void, (float, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glVertex2i(JNIEnv *env, jclass cls, jint a0, jint a1) {
 	GLFN(glVertex2i, void, (int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glVertex3f(JNIEnv *env, jclass cls, jfloat a0, jfloat a1, jfloat a2) {
 	GLFN(glVertex3f, void, (float, float, float));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glVertexAttribPointer(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jboolean a3, jint a4, jlong a5) {
 	GLFN(glVertexAttribPointer, void, (int32_t, int32_t, int32_t, unsigned char, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3, a4, (void*)(intptr_t)a5);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glVertexPointer(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jlong a3) {
 	GLFN(glVertexPointer, void, (int32_t, int32_t, int32_t, void*));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, (void*)(intptr_t)a3);
+	JG_TICK_END(0);
 }
 
 JNIEXPORT void JNICALL Java_jaggl_OpenGL_glViewport(JNIEnv *env, jclass cls, jint a0, jint a1, jint a2, jint a3) {
 	GLFN(glViewport, void, (int32_t, int32_t, int32_t, int32_t));
+	unsigned long long t0 = jg_now();
 	if (fn) fn(a0, a1, a2, a3);
+	JG_TICK_END(0);
 }
 
