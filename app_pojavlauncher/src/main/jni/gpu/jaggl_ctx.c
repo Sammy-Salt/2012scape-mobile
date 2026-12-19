@@ -10,8 +10,8 @@
 #include "jaggl_common.h"
 
 #define TAG "JagglBridge"
-#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
-#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, TAG, __VA_ARGS__)
+#define LOGI(...) do { __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__); printf("[gpu] " __VA_ARGS__); printf("\n"); fflush(stdout); } while (0)
+#define LOGE(...) do { __android_log_print(ANDROID_LOG_ERROR, TAG, __VA_ARGS__); printf("[gpu] ERROR " __VA_ARGS__); printf("\n"); fflush(stdout); } while (0)
 
 /* ---- minimal EGL declarations (resolved with dlsym so no EGL headers/link order issues) ---- */
 typedef void *EGLDisplay, *EGLContext, *EGLSurface, *EGLConfig, *EGLNativeWindowType;
@@ -32,6 +32,7 @@ typedef unsigned int EGLBoolean, EGLenum;
 #define EGL_PBUFFER_BIT 0x0001
 #define EGL_RENDERABLE_TYPE 0x3040
 #define EGL_OPENGL_ES2_BIT 0x0004
+#define EGL_OPENGL_ES3_BIT 0x0040
 #define EGL_CONTEXT_CLIENT_VERSION 0x3098
 #define EGL_OPENGL_ES_API 0x30A0
 #define EGL_NATIVE_VISUAL_ID 0x302E
@@ -63,6 +64,7 @@ static EGLContext g_ctx;
 static EGLSurface g_surf;
 static void *g_gl4es;
 static int g_swapCalls;
+static int g_es = 2;
 
 static int load_egl(void) {
 	if (p_eglGetDisplay) return 1;
@@ -79,7 +81,8 @@ static int load_egl(void) {
 static void *open_gl4es(void) {
 	if (g_gl4es) return g_gl4es;
 	// gl4es reads its settings from the environment when it is first loaded
-	setenv("LIBGL_ES", "2", 1);
+	// gl4es must be told the same GLES version as the EGL context we create (it emits different shader code for ES 2 and 3)
+	setenv("LIBGL_ES", "2", 0);
 	setenv("LIBGL_NOBANNER", "1", 0);
 	const char *dir = getenv("POJAV_NATIVEDIR");
 	char path[1024];
@@ -138,17 +141,21 @@ JNIEXPORT jlong JNICALL Java_jaggl_OpenGL_init(JNIEnv *env, jobject self, jobjec
 		if (!g_dpy || !p_eglInitialize(g_dpy, NULL, NULL)) { LOGE("eglInitialize failed"); g_dpy = 0; goto done; }
 	}
 	if (!g_ctx) {
+		if (!open_gl4es()) goto done;
+		{ const char *e = getenv("LIBGL_ES"); g_es = (e && atoi(e) >= 3) ? 3 : 2; }
+		LOGI("using GLES %d context", g_es);
+		const EGLint rt = g_es >= 3 ? EGL_OPENGL_ES3_BIT : EGL_OPENGL_ES2_BIT;
 		const EGLint attr[] = { EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
 			EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, stencil > 0 ? 8 : 0, EGL_SURFACE_TYPE, EGL_WINDOW_BIT | EGL_PBUFFER_BIT,
-			EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT, EGL_NONE };
+			EGL_RENDERABLE_TYPE, rt, EGL_NONE };
 		EGLint n = 0;
 		if (!p_eglChooseConfig(g_dpy, attr, &g_cfg, 1, &n) || n < 1) {
 			const EGLint attr2[] = { EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_DEPTH_SIZE, 16,
-				EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT, EGL_NONE };
+				EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_RENDERABLE_TYPE, rt, EGL_NONE };
 			if (!p_eglChooseConfig(g_dpy, attr2, &g_cfg, 1, &n) || n < 1) { LOGE("no EGL config"); goto done; }
 		}
 		p_eglBindAPI(EGL_OPENGL_ES_API);
-		const EGLint ca[] = { EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE };
+		const EGLint ca[] = { EGL_CONTEXT_CLIENT_VERSION, g_es, EGL_NONE };
 		g_ctx = p_eglCreateContext(g_dpy, g_cfg, EGL_NO_CONTEXT, ca);
 		if (!g_ctx) { LOGE("eglCreateContext failed: %04x", p_eglGetError()); goto done; }
 	}
