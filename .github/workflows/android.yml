@@ -1,5 +1,5 @@
 # Single-player touch coordinate diagnostic rebuild
-# Single-player branch builds publish the offline APK
+# Single-player branch builds upload the APK as a GitHub Actions artifact
 name: Android CI
 
 on:
@@ -9,12 +9,12 @@ on:
   workflow_dispatch:
     inputs:
       singleplayer:
-        description: "Bundle Single RS 2012 (offline world + bots, ~1 GB) and publish a signed APK to Releases"
+        description: "Bundle Single RS 2012 (offline world + bots, ~1 GB)"
         type: boolean
         default: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -117,16 +117,12 @@ jobs:
           "$AAPT" dump badging out/2012scape-singleplayer.apk | grep -E "^package:|^application-label:|^launchable-activity" || true
           unzip -l out/2012scape-singleplayer.apk | grep -E "assets/components/jre-new/" || true
 
-      - name: Publish APK to Releases
-        if: inputs.singleplayer || github.ref == 'refs/heads/darkan-singleplayer'
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "singleplayer-${{ github.run_number }}" out/2012scape-singleplayer.apk \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "2012scape + Single Player #${{ github.run_number }}" \
-            --notes "Installable APK with the Single RS 2012 offline world and bots bundled. Needs about 4 GB free for install and first launch."
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: 2012scape-singleplayer-build-${{ github.run_number }}
+          path: out/2012scape-singleplayer.apk
+          if-no-files-found: error
+          retention-days: 14
 
-
-# Rebuild after Java activity compile fixes.
+# APKs are available from the completed workflow run's Artifacts section; do not create GitHub Releases.
