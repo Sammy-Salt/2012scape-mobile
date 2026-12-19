@@ -84,13 +84,14 @@ for _, ret, name, plist in natives:
         # Cache only scalar uniform setters. Bitwise float comparison preserves exact values;
         # collisions merely miss and always forward to gl4es.
         count = {'glUniform1i': 1, 'glUniform1f': 1, 'glUniform2f': 2, 'glUniform3f': 3, 'glUniform4f': 4}[name]
+        uniform_type = {'glUniform1i': 1, 'glUniform1f': 2, 'glUniform2f': 3, 'glUniform3f': 4, 'glUniform4f': 5}[name]
         vals = ', '.join('(uint32_t)a%d' % i if name == 'glUniform1i' else 'jg_float_bits(a%d)' % i for i in range(1, count + 1))
         proto = ', '.join('int32_t' if i == 0 or name == 'glUniform1i' else 'float' for i in range(count + 1))
         special = [
             'GLFN(%s, void, (%s));' % (gl, proto),
             'JG_TICK_START;',
             'uint32_t values[%d] = {%s};' % (count, vals),
-            'if (fn && !jaggl_cache_uniform(a0, %d, values, %d)) fn(%s);' % (count, count, ', '.join('a%d' % i for i in range(count + 1))),
+            'if (fn && !jaggl_cache_uniform(a0, %d, values, %d)) fn(%s);' % (uniform_type, count, ', '.join('a%d' % i for i in range(count + 1))),
             'JG_TICK_END(0);',
         ]
     elif name == 'glLinkProgram':
