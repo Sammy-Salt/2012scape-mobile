@@ -288,6 +288,7 @@ static void px_14(int32_t v0, int32_t v1, const void* v2, int32_t v3) {
 	w[3] = 0; memcpy(&w[3], &v3, sizeof v3);
 	if (is_raw) ((uint32_t *)rec)[0] |= JG_RAW_FLAG;
 	if (is_raw) jg_rt_sync(rec);
+	jg_map_touch(v0, 1);
 }
 
 static void (*real_15)(int32_t, int32_t, int32_t, const void*); static int real_15_tried;
@@ -313,6 +314,7 @@ static void px_15(int32_t v0, int32_t v1, int32_t v2, const void* v3) {
 	if (is_raw) { w[3] = 0; memcpy(&w[3], &v3, sizeof v3); } else if (bn) { memcpy(blob, v3, bn); w[3] = (uint64_t)(blob - rec); } else w[3] = 0;
 	if (is_raw) ((uint32_t *)rec)[0] |= JG_RAW_FLAG;
 	if (is_raw) jg_rt_sync(rec);
+	jg_map_touch(v0, 0);
 }
 
 static void (*real_16)(int32_t); static int real_16_tried;
@@ -782,6 +784,7 @@ static void px_38(int32_t v0, const void* v1) {
 	if (is_raw) { w[1] = 0; memcpy(&w[1], &v1, sizeof v1); } else if (bn) { memcpy(blob, v1, bn); w[1] = (uint64_t)(blob - rec); } else w[1] = 0;
 	if (is_raw) ((uint32_t *)rec)[0] |= JG_RAW_FLAG;
 	if (is_raw) jg_rt_sync(rec);
+	jg_map_clear();
 }
 
 static void (*real_39)(int32_t, const void*); static int real_39_tried;
@@ -1947,13 +1950,14 @@ static void ex_101(char *rec, uint64_t *ret) {
 }
 static const void* px_101(int32_t v0, int32_t v1) {
 	if (__builtin_expect(!jg_rt_on, 1)) { if (!resolve_101()) return 0; return real_101(v0, v1); }
+	void *mp;
+	if (jg_map_async(101, v0, v1, &mp)) return mp;
 	char *rec = jg_rt_alloc(101, 2, 0, 0); uint64_t *w = (uint64_t *)(rec + 8);
-	int is_raw = 0;
-	w[0] = 0; memcpy(&w[0], &v0, sizeof v0);
-	w[1] = 0; memcpy(&w[1], &v1, sizeof v1);
-	((uint32_t *)rec)[0] |= JG_RAW_FLAG;
+	w[0] = 0; memcpy(&w[0], &v0, sizeof v0); w[1] = 0; memcpy(&w[1], &v1, sizeof v1);
 	jg_rt_sync(rec);
-	const void* r; memcpy(&r, &jg_rt_ret, sizeof r); return r;
+	const void *r; memcpy(&r, &jg_rt_ret, sizeof r);
+	jg_map_learn(v0, (void *)r);
+	return r;
 }
 
 static void (*real_102)(int32_t, int32_t, const void*); static int real_102_tried;
@@ -3270,7 +3274,9 @@ static void ex_165(char *rec, uint64_t *ret) {
 }
 static unsigned char px_165(int32_t v0) {
 	if (__builtin_expect(!jg_rt_on, 1)) { if (!resolve_165()) return 0; return real_165(v0); }
+	jg_map_touch(v0, 0);
 	char *rec = jg_rt_alloc(165, 1, 0, 0); uint64_t *w = (uint64_t *)(rec + 8); memcpy(&w[0], &v0, sizeof v0);
+	jg_map_touch(v0, 0);
 	return 1;
 }
 

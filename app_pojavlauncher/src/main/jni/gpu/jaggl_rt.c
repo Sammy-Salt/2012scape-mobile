@@ -36,6 +36,8 @@ static int thr_started;
 static unsigned long long sync_seq, done_seq;
 static unsigned long long frames_submitted, frames_done;
 static int stop_flag, thr_exited;
+static unsigned long long cmd_seq;                  /* records allocated (producer) */
+static volatile unsigned long long exec_cmds;        /* records executed (published per chunk) */
 
 /* statistics (producer side counters are only touched by the game thread; the render thread ones by itself) */
 unsigned long long jg_rt_wait_sync_ns, jg_rt_wait_swap_ns, jg_rt_wait_full_ns, jg_rt_syncs, jg_rt_cmds;
@@ -106,7 +108,7 @@ char *jg_rt_alloc(unsigned id, unsigned nwords, size_t blob, char **blob_out) {
 	((uint32_t *)rec)[0] = id;
 	((uint32_t *)rec)[1] = (uint32_t)total;
 	if (blob_out) *blob_out = rec + 8 + (size_t)nwords * 8;
-	jg_rt_cmds++;
+	jg_rt_cmds++; cmd_seq++;
 	return rec;
 }
 
@@ -129,8 +131,9 @@ void jg_rt_sync(char *rec) {
 /* Records are marked in order; make sure the sync counter the render thread advances matches: it advances once per flagged record. */
 
 static void run_chunk(Chunk *c) {
-	size_t off = 0;
+	size_t off = 0; unsigned long long n = 0;
 	while (off < c->used) {
+		n++;
 		char *rec = c->data + off;
 		uint32_t id = ((uint32_t *)rec)[0], size = ((uint32_t *)rec)[1];
 		int sync = (id & SYNC_FLAG) != 0;
@@ -149,9 +152,12 @@ static void run_chunk(Chunk *c) {
 			pthread_cond_broadcast(&cv_prod);
 			pthread_mutex_unlock(&m);
 		}
-		if (stop) { stop_flag = 1; return; }
+		if (stop) { stop_flag = 1; pthread_mutex_lock(&m); exec_cmds += n; pthread_mutex_unlock(&m); return; }
 		off += size;
 	}
+	pthread_mutex_lock(&m);
+	exec_cmds += n;
+	pthread_mutex_unlock(&m);
 }
 
 static void *render_main(void *arg) {
@@ -178,6 +184,7 @@ static void *render_main(void *arg) {
 /* Start the render thread. The caller (game thread) must already have released the GL context. Returns 1 when running. */
 int jg_rt_start(void) {
 	if (jg_rt_on) return 1;
+	jg_map_clear(); cmd_seq = 0; exec_cmds = 0;
 	stop_flag = 0; thr_exited = 0; sync_seq = done_seq = 0; frames_submitted = frames_done = 0;
 	if (pthread_create(&thr, NULL, render_main, NULL) != 0) return 0;
 	thr_started = 1;
@@ -289,4 +296,59 @@ size_t jg_pixbytes(int w, int h, int d, int format, int type) {
 	size_t row = (size_t)w * bpp;
 	row = (row + ps_align - 1) / ps_align * ps_align;
 	return row * (size_t)h * (size_t)d;
+}
+
+/* ---- async glMapBufferARB ----
+ * gl4es emulates mapping: glMapBuffer hands out the buffer's own malloc'd copy (buff->data) and glUnmapBuffer uploads all of it.
+ * So the pointer never changes until the buffer is re-specified or deleted. The first map of a buffer is a normal sync call and
+ * we remember the pointer; later maps only QUEUE the real map call (so gl4es' "mapped" flag is right when the queued unmap runs)
+ * and return the remembered pointer at once. The one hazard is the game writing into that memory while an earlier queued
+ * unmap/BufferData/BufferSubData of the same buffer has not run yet: each buffer remembers the sequence number of its last such
+ * call, and a map waits until the render thread has executed past it (normally long done: it was last frame). */
+typedef struct { int id; void *ptr; unsigned long long pending; } MapEnt;
+static MapEnt mapt[256];
+
+static int bound_for(int target) { return target == 0x8892 ? jg_bound_array : target == 0x8893 ? jg_bound_elem : 0; }
+static MapEnt *map_ent(int id, int create) {
+	MapEnt *e = &mapt[(unsigned)id & 255];
+	if (e->id == id) return e;
+	if (!create) return NULL;
+	e->id = id; e->ptr = NULL; e->pending = 0;
+	return e;
+}
+void jg_map_clear(void) { memset(mapt, 0, sizeof mapt); }
+void jg_map_touch(int target, int drop_ptr) {
+	if (!jg_rt_on) return;
+	int id = bound_for(target);
+	if (!id) return;
+	MapEnt *e = map_ent(id, 0);
+	if (!e) return;
+	e->pending = cmd_seq;
+	if (drop_ptr) e->ptr = NULL;
+}
+void jg_map_learn(int target, void *ptr) {
+	int id = bound_for(target);
+	if (!id || !ptr) return;
+	MapEnt *e = map_ent(id, 1);
+	e->ptr = ptr; e->pending = 0;
+}
+int jg_map_async(unsigned fnid, int target, int access, void **out) {
+	int id = bound_for(target);
+	if (!id) return 0;
+	MapEnt *e = map_ent(id, 0);
+	if (!e || !e->ptr) return 0;
+	if (e->pending > exec_cmds) {
+		submit_cur();
+		unsigned long long t0 = now_ns();
+		pthread_mutex_lock(&m);
+		while (exec_cmds < e->pending) pthread_cond_wait(&cv_prod, &m);
+		pthread_mutex_unlock(&m);
+		jg_rt_wait_sync_ns += now_ns() - t0;
+	}
+	char *rec = jg_rt_alloc(fnid, 2, 0, NULL);
+	uint64_t *w = (uint64_t *)(rec + 8);
+	int32_t a = target, b = access;
+	w[0] = 0; memcpy(&w[0], &a, 4); w[1] = 0; memcpy(&w[1], &b, 4);
+	*out = e->ptr;
+	return 1;
 }

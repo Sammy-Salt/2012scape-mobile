@@ -29,4 +29,9 @@ extern void (*jg_rt_log)(const char *msg);
 unsigned long long jg_thread_cpu_ns(void);
 unsigned long long jg_rt_render_busy_ns(void);
 unsigned long long jg_rt_render_cpu_ns(void);
+/* async glMapBufferARB (see jaggl_rt.c) */
+int jg_map_async(unsigned fnid, int target, int access, void **out);
+void jg_map_learn(int target, void *ptr);
+void jg_map_touch(int target, int drop_ptr);
+void jg_map_clear(void);
 #endif
