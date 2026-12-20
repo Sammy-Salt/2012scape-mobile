@@ -102,6 +102,11 @@
             android:summary="Draws the 3D world on the phone's GPU through the game's own OpenGL renderer instead of the software renderer. Not tested on many phones: if it cannot start, the game falls back to the software renderer and the log says why. Off unless you turn it on; applies next time you start offline play."
             android:defaultValue="false" />
         <androidx.preference.SwitchPreferenceCompat
+            android:key="noFrameSleep"
+            android:title="Skip the game's per-frame sleep (CPU usage setting)"
+            android:summary="The game sleeps a few milliseconds every frame depending on its own CPU usage preference; on this phone the log shows it asleep about a third of the time. This turns that sleep off. Picture and game logic unchanged; the game still keeps its normal 50 ticks per second. Off unless you turn it on; applies next time you start offline play."
+            android:defaultValue="false" />
+        <androidx.preference.SwitchPreferenceCompat
             android:key="pinFastCores"
             android:title="Run game and GL threads on the fast CPU cores (experimental, GPU drawing)"
             android:summary="The phone has a few fast and several slow CPU cores, and the log shows the game thread sometimes landing on a slow one. This keeps the game thread on the fastest core and the GL thread on the second fastest. Picture unchanged. Off unless you turn it on; applies next time you start offline play."
