@@ -27,6 +27,7 @@ public final class SPMain {
         }
         Profiler.startIfRequested();
         GcWatch.startIfRequested();
+        CanvasRect.startIfRequested();
         Thread fill = new Thread(new Runnable() {
             public void run() {
                 int lastW = -1, lastH = -1;

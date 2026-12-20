@@ -528,6 +528,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
                         (androidx.constraintlayout.widget.ConstraintLayout.LayoutParams) mTextureView.getLayoutParams()));
         AWTCanvasView.gpuMode = true;
         sv.getHolder().setFixedSize(AWTCanvasView.AWT_CANVAS_WIDTH, AWTCanvasView.AWT_CANVAS_HEIGHT);
+        startCanvasRectFollower(sv);
         sv.getHolder().addCallback(new android.view.SurfaceHolder.Callback() {
             @Override public void surfaceCreated(android.view.SurfaceHolder h) {
                 Logger.appendToLog("[gpu] surface created " + AWTCanvasView.AWT_CANVAS_WIDTH + "x" + AWTCanvasView.AWT_CANVAS_HEIGHT);
@@ -535,6 +536,55 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
             }
             @Override public void surfaceChanged(android.view.SurfaceHolder h, int f, int w, int hh) { }
             @Override public void surfaceDestroyed(android.view.SurfaceHolder h) { GpuBridge.setSurface(null); }
+        });
+    }
+
+    /**
+     * The game positions its canvas inside the (full-screen sized) AWT window: centred in Fixed mode, offset in other
+     * screen-sizing modes. The GL surface used to cover the whole window, so the picture sat at the top-left while touches
+     * were relative to the canvas. The game side (rs.compat.CanvasRect) writes the canvas rectangle to a file; here the GL
+     * surface is resized and moved so it covers exactly that rectangle on the screen.
+     */
+    private String mRectKey = "";
+    private void startCanvasRectFollower(final android.view.SurfaceView sv) {
+        final File rectFile = new File(Tools.DIR_DATA, "gpu_canvas_rect.txt");
+        rectFile.delete();
+        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        h.post(new Runnable() {
+            @Override public void run() {
+                try {
+                    if (rectFile.exists() && mTextureView.getWidth() > 0) {
+                        String s = Tools.read(rectFile.getAbsolutePath()).trim();
+                        String[] p = s.split(" ");
+                        if (p.length == 4) {
+                            int x = Integer.parseInt(p[0]), y = Integer.parseInt(p[1]), w = Integer.parseInt(p[2]), hh = Integer.parseInt(p[3]);
+                            final String key = s + "|" + mTextureView.getWidth() + "x" + mTextureView.getHeight() + "|" + AWTCanvasView.AWT_CANVAS_WIDTH;
+                            if (!key.equals(mRectKey) && w > 0 && hh > 0) {
+                                mRectKey = key;
+                                final float sx = mTextureView.getWidth() / (float) AWTCanvasView.AWT_CANVAS_WIDTH;
+                                final float sy = mTextureView.getHeight() / (float) AWTCanvasView.AWT_CANVAS_HEIGHT;
+                                final int pw = Math.max(1, Math.round(w * sx)), ph = Math.max(1, Math.round(hh * sy));
+                                final float tx = x * sx, ty = y * sy;
+                                Logger.appendToLog("[gpu] game canvas " + w + "x" + hh + " at " + x + "," + y + " -> surface follows it (view " + pw + "x" + ph + ")");
+                                sv.getHolder().setFixedSize(w, hh);
+                                android.view.ViewGroup.LayoutParams lp = sv.getLayoutParams();
+                                lp.width = pw; lp.height = ph;
+                                sv.setLayoutParams(lp);
+                                sv.post(() -> {
+                                    // where the view actually ended up, then move it onto the canvas rectangle
+                                    int[] loc = new int[2], tloc = new int[2];
+                                    sv.setTranslationX(0); sv.setTranslationY(0);
+                                    sv.getLocationOnScreen(loc);
+                                    mTextureView.getLocationOnScreen(tloc);
+                                    sv.setTranslationX(tloc[0] + tx - loc[0]);
+                                    sv.setTranslationY(tloc[1] + ty - loc[1]);
+                                });
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) { }
+                h.postDelayed(this, 150);
+            }
         });
     }
 
@@ -577,6 +627,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
                 }
                 Logger.appendToLog("[gpu] window ready: " + GpuBridge.hasSurface());
                 javaArgList.add("-Ddarkan.gpu=true");
+                javaArgList.add("-Ddarkan.rectfile=" + new File(Tools.DIR_DATA, "gpu_canvas_rect.txt").getAbsolutePath());
                 javaArgList.add("-Ddarkan.gpulib=" + getApplicationInfo().nativeLibraryDir + "/libjaggl.so");
                 if (ScapeSettings.glThread(this)) javaArgList.add("-Ddarkan.glthread=true");
                 if (ScapeSettings.pinFastCores(this)) javaArgList.add("-Ddarkan.pincpu=true");
