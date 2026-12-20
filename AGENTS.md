@@ -15,7 +15,9 @@
 
 ## Standing rules (from the user)
 - **New settings are never applied automatically**: no device-tier or auto presets. Every new feature is a manual,
-  off-by-default setting in `res/xml/pref_main.xml`.
+  off-by-default setting in `res/xml/pref_main.xml`. EXCEPTION (user's explicit request, Dec 20, "release build"): the four proven
+  settings GPU drawing, GL on its own thread, Skip the game's per-frame sleep, Buffer writes without waiting now default to ON
+  (`pref_main.xml` + `ScapeSettings` defaults); they can still be switched off by hand. Everything else stays off by default.
 - Do not trade visual quality for fps (no lower internal resolution/textures/effects, no visual shortcuts).
 - Measure; report measured vs estimated. Separate commits. Report commit hash and build number.
 
@@ -88,3 +90,9 @@
 - **Log 20261220-123831 (build fb05dc116, MEASURED):** windows with every map shadowed (28 maps/frame, 0 fenced, 0.28 MB/frame copied) ran 39-44 fps with fence wait 0.0 ms. Later windows fell back to ~15 fenced maps/frame, fence 8-14 ms, 21-38 fps. Totals: 2999 shadowed, only 3 "size unknown", 0 over 4 MB. Likely cause (found by reading): the per-buffer table had 2048 direct-mapped slots keyed by buffer id, so ids differing by 2048 evicted each other (size forgotten, shadow dropped -> sync/fenced re-learn). Fix: 65536 slots with a used-slot list for `jg_map_clear`. Host test still passes. Verify: fenced maps/frame should stay ~0 in long sessions.
 - Assessment (ESTIMATE): with all maps shadowed the two threads overlap and frame time is ~max(game 15-17 ms, render 16-22 ms) = ~20-23 ms, i.e. ~43-50 fps; 50 fps is the client's logic-tick ceiling. Further gains are diminishing returns (cheaper GL calls in gl4es, game-thread scene cost) and heavy scenes would gain maybe 10-15%.
 - **Build 63a304759 (log 20261220-130829, MEASURED, all settings on):** fenced maps stayed at 0.0/frame for the whole session (~28 shadowed maps/frame), so the table fix held. In-game windows 37-50 fps (mostly 44-50; one 13.5 fps window while loading), i.e. at the client's 50 fps tick ceiling in most scenes (vs ~12 fps software, ~20 GPU without the thread). Status: the GPU/render-thread/shadow/no-sleep stack is considered done; remaining ideas are diminishing returns.
+
+### Dec 20 release polish (commit set after build 63a304759)
+- Defaults ON for `gpuRenderer`, `glThread`, `noFrameSleep`, `shadowMap` (see Standing rules). An existing install keeps whatever the user already saved; the defaults apply to unset keys / fresh installs. `pinFastCores` (no gain), stats and profiler stay off.
+- Frame rate limit list is now 20 / 30 / 45 / 60 (90, 120, 240 removed: the client caps at ~50 ticks/s, so they did nothing). `scape_arrays.xml`. A previously saved 90/120/240 would show blank in the list and is clamped to 120 in `AWTCanvasView`; pick 60 again.
+- Main menu (`activity_dummy_launcher.xml`, `drawable/menu_button.xml`): black background, the "2012Scape" title text replaced by the app icon logo (`@mipmap/ic_launcher_foreground`, 170dp), buttons black with the logo's yellow (#FED818) outline and text; pressed = dark yellow fill, disabled = dim yellow outline. Not rendered locally (no Android SDK): check on device.
+- The build is still the same app (id `org.darkanmobile.app.debug`, debug-signed, `assembleDebug`) so it installs over the existing one and keeps saves/settings; a separately signed store-style release would install as a different app. Native code is built -O3 regardless of build type.

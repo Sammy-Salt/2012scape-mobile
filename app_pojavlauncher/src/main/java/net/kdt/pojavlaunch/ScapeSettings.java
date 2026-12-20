@@ -39,10 +39,10 @@ public final class ScapeSettings {
     }
 
     public static boolean profile(Context c) { return prefs(c).getBoolean("profileGame", false); }
-    public static boolean gpuRenderer(Context c) { return prefs(c).getBoolean("gpuRenderer", false); }
-    public static boolean glThread(Context c) { return prefs(c).getBoolean("glThread", false); }
-    public static boolean shadowMap(Context c) { return prefs(c).getBoolean("shadowMap", false); }
-    public static boolean noFrameSleep(Context c) { return prefs(c).getBoolean("noFrameSleep", false); }
+    public static boolean gpuRenderer(Context c) { return prefs(c).getBoolean("gpuRenderer", true); }
+    public static boolean glThread(Context c) { return prefs(c).getBoolean("glThread", true); }
+    public static boolean shadowMap(Context c) { return prefs(c).getBoolean("shadowMap", true); }
+    public static boolean noFrameSleep(Context c) { return prefs(c).getBoolean("noFrameSleep", true); }
     public static boolean pinFastCores(Context c) { return prefs(c).getBoolean("pinFastCores", false); }
     public static boolean showStats(Context c) { return prefs(c).getBoolean("showStats", false); }
     public static int fpsCap(Context c) { return intPref(c, "fpsCap", 60); }
