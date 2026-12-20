@@ -23,6 +23,7 @@ final class GcWatch implements Runnable {
 
     private final Map<String, long[]> lastGc = new HashMap<String, long[]>();
     private boolean dumped, listed;
+    private Map<String, Integer> tops;
     private long lastStack, lastFind;
 
     public void run() {
@@ -31,6 +32,7 @@ final class GcWatch implements Runnable {
         long next = start + 3000;
         Map<String, Integer> states = new HashMap<String, Integer>();
         Map<String, Integer> waits = new HashMap<String, Integer>();
+        tops = new HashMap<String, Integer>();
         Thread game = null;
         while (true) {
             try {
@@ -46,7 +48,9 @@ final class GcWatch implements Runnable {
                     long tn = System.nanoTime();
                     StackTraceElement[] s = new StackTraceElement[0];
                     // stack walks cost a handshake with the game thread, so take one only every ~10 ms, only when it is not running
-                    if (st != Thread.State.RUNNABLE && tn - lastStack > 10000000L) { s = game.getStackTrace(); lastStack = tn; }
+                    if (tn - lastStack > 10000000L) { s = game.getStackTrace(); lastStack = tn;
+                        if (s.length > 0) inc(tops, s[0].getClassName() + "." + s[0].getMethodName()
+                                + (s.length > 1 && s[0].getClassName().equals("jaggl.OpenGL") ? "" : " < " + s[1].getClassName() + "." + s[1].getMethodName() + ":" + s[1].getLineNumber())); }
                     if (st != Thread.State.RUNNABLE && s.length > 0) {
                         StringBuilder w = new StringBuilder(st.toString()).append(' ').append(s[0].getClassName())
                                 .append('.').append(s[0].getMethodName());
@@ -86,8 +90,8 @@ final class GcWatch implements Runnable {
 
     private static Thread find(String name) {
         for (Thread t : Thread.getAllStackTraces().keySet()) if (name.equals(t.getName())) return t;
-        for (Thread t : Thread.getAllStackTraces().keySet()) { // fallback: the thread running GameShell.run
-            for (StackTraceElement e : t.getStackTrace()) if (e.getClassName().endsWith("GameShell") && e.getMethodName().equals("run")) return t;
+        for (Map.Entry<Thread, StackTraceElement[]> t : Thread.getAllStackTraces().entrySet()) { // the thread making GL calls
+            for (StackTraceElement e : t.getValue()) if (e.getClassName().equals("jaggl.OpenGL")) return t.getKey();
         }
         return null;
     }
@@ -105,6 +109,15 @@ final class GcWatch implements Runnable {
             sb.append("\n[gcwatch] gc ").append(gc.getName()).append(": +").append(c - (p == null ? 0 : p[0]))
                     .append(" collections, +").append(t - (p == null ? 0 : p[1])).append(" ms pause");
             lastGc.put(gc.getName(), new long[]{c, t});
+        }
+        // where the game thread was (top frame every 10 ms, any state)
+        int total = 0; for (Integer v : tops.values()) total += v;
+        sb.append("\n[gcwatch] game thread top frames (").append(total).append(" samples):");
+        for (int k = 0; k < 10 && !tops.isEmpty(); k++) {
+            String best = null; int bv = 0;
+            for (Map.Entry<String, Integer> e : tops.entrySet()) if (e.getValue() > bv) { bv = e.getValue(); best = e.getKey(); }
+            sb.append("\n[gcwatch]   top ").append(bv).append("  ").append(best);
+            tops.remove(best);
         }
         // top waits
         for (int k = 0; k < 4 && !waits.isEmpty(); k++) {
