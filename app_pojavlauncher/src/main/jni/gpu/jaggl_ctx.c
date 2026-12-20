@@ -620,6 +620,8 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_swapBuffers(JNIEnv *env, jobject self, 
 				{ unsigned long long d; long v, iv; sched_read(&d, &v, &iv);
 				  LOGI("buffer maps per frame: %.1f from private shadow copies (%.2f MB copied into the queue), %.1f fenced (old path); shadow setting %s",
 					(jg_map_shadow_maps - g_shm0) / frames, (jg_map_shadow_bytes - g_shb0) / 1048576.0 / frames, (jg_map_fenced_maps - g_fm0) / frames, jg_shadow_on ? "ON" : "off");
+				  LOGI("buffer shadow setup (totals since start): %llu buffers shadowed, %llu not shadowed because size unknown, %llu because larger than 4 MB (largest %llu KB)",
+					jg_map_learn_ok, jg_map_learn_nosize, jg_map_learn_big, jg_map_big_max / 1024);
 				  LOGI("sched (game thread, per frame): runnable-but-waiting-for-a-core %.2f ms, voluntary switches (blocked/slept) %.1f, involuntary (preempted) %.1f",
 					(d - g_sd0) / 1e6 / frames, (v - g_sv0) / frames, (iv - g_si0) / frames); }
 			} else if (frames > 0) {

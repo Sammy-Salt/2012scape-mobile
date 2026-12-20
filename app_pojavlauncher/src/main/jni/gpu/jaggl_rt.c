@@ -321,6 +321,7 @@ static MapEnt mapt[MAP_SLOTS];
 int jg_shadow_on;
 #define SHADOW_MAX (4u << 20)
 unsigned long long jg_map_shadow_maps, jg_map_shadow_bytes, jg_map_fenced_maps;
+unsigned long long jg_map_learn_nosize, jg_map_learn_big, jg_map_learn_ok, jg_map_big_max;
 static void *retired[64]; static int n_retired;
 static void retire(void *p) {            /* freed late: the game could in theory still hold a pointer from a map just before a delete */
 	if (!p) return;
@@ -377,7 +378,10 @@ void *jg_map_learn(int target, void *ptr, unsigned unmap_id) {
 	int id = bound_for(target);
 	if (!id || !ptr) return ptr;
 	MapEnt *e = map_ent(id, 1);
+	if (!e->size) jg_map_learn_nosize++;
+	else if (e->size > SHADOW_MAX) { jg_map_learn_big++; if (e->size > jg_map_big_max) jg_map_big_max = e->size; }
 	if (jg_shadow_on && e->size > 0 && e->size <= SHADOW_MAX) {
+		jg_map_learn_ok++;
 		void *sh = malloc(e->size);
 		if (sh) {
 			memcpy(sh, ptr, e->size);          /* the render thread is idle here: the sync map just finished */

@@ -38,6 +38,7 @@ void jg_map_bufdata(int target, int size);
 void jg_map_subdata(int target, int off, int size, const void *data);
 int jg_map_unmap(int target, unsigned subdata_id);
 extern int jg_shadow_on;
+extern unsigned long long jg_map_learn_nosize, jg_map_learn_big, jg_map_learn_ok, jg_map_big_max;
 extern unsigned long long jg_map_shadow_maps, jg_map_shadow_bytes, jg_map_fenced_maps;
 void jg_map_touch(int target, int drop_ptr);
 void jg_map_clear(void);
