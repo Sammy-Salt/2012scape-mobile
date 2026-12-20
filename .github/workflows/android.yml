@@ -117,12 +117,12 @@ jobs:
           "$AAPT" dump badging out/2012scape-singleplayer.apk | grep -E "^package:|^application-label:|^launchable-activity" || true
           unzip -l out/2012scape-singleplayer.apk | grep -E "assets/components/jre-new/" || true
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+      - name: Upload APK (not zipped)
+        uses: actions/upload-artifact@v7
         with:
-          name: 2012scape-singleplayer-build-${{ github.run_number }}
           path: out/2012scape-singleplayer.apk
+          archive: false
           if-no-files-found: error
           retention-days: 14
 
-# APKs are available from the completed workflow run's Artifacts section; do not create GitHub Releases.
+# The APK is uploaded as a plain, non-zipped artifact (upload-artifact v7, archive: false) on the run page; do not create GitHub Releases.

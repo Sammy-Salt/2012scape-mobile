@@ -21,8 +21,7 @@
 
 ## Build / verification
 - No Android SDK/NDK here. CI: `.github/workflows/android.yml` (workflow id 403988531). Pushes and manual runs build the APK;
-  after a successful build, `actions/upload-artifact@v4` uploads `out/2012scape-singleplayer.apk` as
-  `2012scape-singleplayer-build-N` (14-day retention). Download it from the completed Actions run's **Artifacts** section.
+  after a successful build, `actions/upload-artifact@v7` with `archive: false` uploads `out/2012scape-singleplayer.apk` as a plain APK (NOT a zip; user's standing request: never deliver zipped builds), 14-day retention. Download it from the completed Actions run's **Artifacts** section.
   CI must not create or update GitHub Releases. Manual dispatch:
   `gh api -X POST repos/Sammy-Salt/2012scape-mobile/actions/workflows/403988531/dispatches -f ref=darkan-singleplayer -F 'inputs[singleplayer]=true'`.
   Builds take ~8-10 min.
