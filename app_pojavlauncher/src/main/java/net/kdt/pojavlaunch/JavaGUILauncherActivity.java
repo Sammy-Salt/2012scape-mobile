@@ -577,6 +577,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
                 javaArgList.add("-Ddarkan.gpu=true");
                 javaArgList.add("-Ddarkan.gpulib=" + getApplicationInfo().nativeLibraryDir + "/libjaggl.so");
                 if (ScapeSettings.glThread(this)) javaArgList.add("-Ddarkan.glthread=true");
+                if (ScapeSettings.pinFastCores(this)) javaArgList.add("-Ddarkan.pincpu=true");
             }
             if (mSinglePlayer) {
                 // Offline mode: the bundled world server (with bots) and its client in one JVM.

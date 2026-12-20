@@ -1,3 +1,6 @@
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
 // Context, surface and native-memory glue for the client's jaggl/jaclib natives on Android.
 // The client's GL calls (jaggl_gen.c) go to libgl4es, which translates desktop OpenGL to GLES2 on the
 // EGL context created here. The window comes from a SurfaceView in the launcher (GpuBridge.nativeSetSurface).
@@ -300,6 +303,41 @@ static int cpu_khz(int cpu) {
 	if (f) { if (fscanf(f, "%d", &v) != 1) v = 0; fclose(f); }
 	return v;
 }
+
+/* ---- optional CPU pinning (setting "Run the game and GL threads on the fast cores", -Ddarkan.pincpu=true) ----
+ * The phone has 2 fast cores and 6 slow ones; the logs show the game thread hopping onto slow cores. Fast = highest cpuinfo_max_freq. */
+static int g_pin, g_pinned;
+int jg_rt_pin_cpu = -1;
+static int pick_fast(int *fast1, int *fast2) {
+	long maxf[16]; long best = 0; int n = 0;
+	for (int i = 0; i < 16; i++) {
+		char path[96]; snprintf(path, sizeof path, "/sys/devices/system/cpu/cpu%d/cpufreq/cpuinfo_max_freq", i);
+		FILE *f = fopen(path, "r"); maxf[i] = 0;
+		if (f) { if (fscanf(f, "%ld", &maxf[i]) != 1) maxf[i] = 0; fclose(f); n++; }
+		if (maxf[i] > best) best = maxf[i];
+	}
+	int a = -1, b = -1;
+	for (int i = 15; i >= 0; i--) if (maxf[i] == best && best > 0) { if (a < 0) a = i; else if (b < 0) b = i; }
+	long minf = best;
+	for (int i = 0; i < 16; i++) if (maxf[i] > 0 && maxf[i] < minf) minf = maxf[i];
+	if (a < 0 || minf == best) return 0;           /* all cores alike: nothing to pin to */
+	*fast1 = a; *fast2 = b;
+	return 1;
+}
+static void pin_self(int cpu) {
+	cpu_set_t set; CPU_ZERO(&set); CPU_SET(cpu, &set);
+	sched_setaffinity(0, sizeof set, &set);
+}
+static void pin_game_thread_once(void) {
+	if (!g_pin || g_pinned) return;
+	g_pinned = 1;
+	int a, b = -1;
+	if (!pick_fast(&a, &b)) { LOGI("cpu pinning: no fast/slow core split found, not pinning"); return; }
+	pin_self(a);
+	jg_rt_pin_cpu = b;
+	LOGI("cpu pinning: game thread -> cpu%d, render thread -> cpu%d", a, b);
+}
+
 static int g_want_rt, g_rt_disabled, g_rt_ctx_ok;
 static volatile unsigned long long g_rt_swapNs;
 
@@ -443,6 +481,8 @@ JNIEXPORT jlong JNICALL Java_jaggl_OpenGL_init(JNIEnv *env, jobject self, jobjec
 		jmethodID gb = bc ? (*env)->GetStaticMethodID(env, bc, "getBoolean", "(Ljava/lang/String;)Z") : 0;
 		jstring key = (*env)->NewStringUTF(env, "darkan.glthread");
 		g_want_rt = gb && key ? (*env)->CallStaticBooleanMethod(env, bc, gb, key) : 0;
+		jstring key2 = (*env)->NewStringUTF(env, "darkan.pincpu");
+		g_pin = gb && key2 ? (*env)->CallStaticBooleanMethod(env, bc, gb, key2) : 0;
 		if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
 	}
 	pthread_mutex_lock(&g_lock);
@@ -512,6 +552,7 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_swapBuffers(JNIEnv *env, jobject self, 
 	if (!g_surf) return;
 	unsigned long long t0 = jg_now();
 	int ok = 1;
+	pin_game_thread_once();
 	if (g_want_rt && !g_rt_disabled && !jg_rt_on && g_swaps >= 3) rt_try_start();
 	if (jg_rt_on) {
 		jg_rt_end_frame();            /* queues the swap; waits for the previous frame to be on screen */
@@ -535,8 +576,8 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_swapBuffers(JNIEnv *env, jobject self, 
 				double wall = secs * 1000.0 / frames;
 				int gc = sched_getcpu(), rc = jg_rt_render_cpu_id();
 				LOGI("perf: %.1f fps (%.1f ms/frame) | render thread ON | game thread: %.1f ms cpu, waits %.1f ms (syncs %.1f, buffer fence %.1f in %.1f/frame, previous frame %.1f, queue full %.1f), NOT RUNNING/other %.1f ms | render thread: %.1f ms busy, %.1f ms cpu | cpus game %d (%d kHz) render %d (%d kHz) | %.0f queued calls, %.1f sync calls per frame | %.0f draws/frame, %.0f other GL calls/frame | %.0f redundant state calls skipped/frame",
-					frames / secs, wall, cpu, wsync + wswap + wfull, wsync - wfence, wfence, (jg_rt_fences - g_fences0) / frames, wswap, wfull,
-					wall - cpu - (wsync + wswap + wfull),
+					frames / secs, wall, cpu, wsync + wfence + wswap + wfull, wsync, wfence, (jg_rt_fences - g_fences0) / frames, wswap, wfull,
+					wall - cpu - (wsync + wfence + wswap + wfull),
 					(jg_rt_render_busy_ns() - g_rbusy0) / 1e6 / frames, (jg_rt_render_cpu_ns() - g_rcpu0) / 1e6 / frames,
 					gc, cpu_khz(gc), rc, cpu_khz(rc),
 					(jg_rt_cmds - g_cmds0) / frames, (jg_rt_syncs - g_syncs0) / frames, jg_draws / frames, (jg_calls - jg_draws) / frames, (double)jg_skipped / frames);

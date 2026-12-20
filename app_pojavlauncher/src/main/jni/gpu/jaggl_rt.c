@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 // Render thread for the GPU path (setting "GL on its own thread"). Off unless the launcher passes -Ddarkan.glthread=true.
 //
 // The game thread keeps calling the same JNI wrappers. When the render thread is on, the GL function pointers the wrappers
@@ -162,7 +163,9 @@ static void run_chunk(Chunk *c) {
 	(void)n;
 }
 
+extern int jg_rt_pin_cpu;
 static void *render_main(void *arg) {
+	if (jg_rt_pin_cpu >= 0) { cpu_set_t set; CPU_ZERO(&set); CPU_SET(jg_rt_pin_cpu, &set); sched_setaffinity(0, sizeof set, &set); }
 	if (jg_rt_special) jg_rt_special(0x7002, NULL, NULL);       // make the GL context current on this thread
 	for (;;) {
 		pthread_mutex_lock(&m);
