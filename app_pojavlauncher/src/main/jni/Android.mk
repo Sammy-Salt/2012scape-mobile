@@ -139,7 +139,7 @@ LOCAL_SRC_FILES := \
     gl4es_up/src/glx/lookup.c \
     gl4es_up/src/glx/gbm.c \
     gl4es_up/src/glx/streaming.c
-LOCAL_CFLAGS += -std=gnu99 -O2 -funwind-tables -fvisibility=hidden -include $(LOCAL_PATH)/gpu/gl4es_log.h
+LOCAL_CFLAGS += -std=gnu99 -O3 -DNDEBUG -fno-stack-protector -funwind-tables -fvisibility=hidden -include $(LOCAL_PATH)/gpu/gl4es_log.h
 LOCAL_CFLAGS += -DANDROID -DNOX11 -DNO_GBM -DDEFAULT_ES=2
 LOCAL_CFLAGS += -Wno-typedef-redefinition -Wno-dangling-else -Wno-implicit-function-declaration -Wno-int-conversion
 LOCAL_LDLIBS := -llog -ldl -lm
@@ -148,6 +148,8 @@ endif
 
 include $(CLEAR_VARS)
 LOCAL_MODULE := jaggl
+# explicit optimisation: the CI builds assembleDebug, where ndk-build would otherwise compile this hot code with -O0
+LOCAL_CFLAGS += -O3 -DNDEBUG -fno-stack-protector
 LOCAL_LDLIBS := -ldl -llog -landroid
 LOCAL_SRC_FILES := \
     gpu/jaggl_ctx.c \
