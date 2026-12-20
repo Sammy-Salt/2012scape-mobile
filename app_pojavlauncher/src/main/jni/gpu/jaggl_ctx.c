@@ -4,6 +4,8 @@
 // Context, surface and native-memory glue for the client's jaggl/jaclib natives on Android.
 // The client's GL calls (jaggl_gen.c) go to libgl4es, which translates desktop OpenGL to GLES2 on the
 // EGL context created here. The window comes from a SurfaceView in the launcher (GpuBridge.nativeSetSurface).
+#include <stdlib.h>
+#include <string.h>
 #include <errno.h>
 #include <sys/syscall.h>
 #include <unistd.h>
@@ -298,6 +300,22 @@ void *jaggl_glsym(const char *name) {
 }
 
 /* ---- render thread glue (see jaggl_rt.c) ---- */
+/* scheduler view of the calling thread: run-queue delay (runnable but waiting for a core) and context switches */
+static void sched_read(unsigned long long *delay_ns, long *vol, long *invol) {
+	*delay_ns = 0; *vol = 0; *invol = 0;
+	FILE *f = fopen("/proc/thread-self/schedstat", "r");
+	if (f) { unsigned long long a = 0, b = 0, c = 0; if (fscanf(f, "%llu %llu %llu", &a, &b, &c) >= 2) *delay_ns = b; fclose(f); }
+	f = fopen("/proc/thread-self/status", "r");
+	if (f) {
+		char line[128];
+		while (fgets(line, sizeof line, f)) {
+			if (!strncmp(line, "voluntary_ctxt_switches:", 24)) *vol = atol(line + 24);
+			else if (!strncmp(line, "nonvoluntary_ctxt_switches:", 27)) *invol = atol(line + 27);
+		}
+		fclose(f);
+	}
+}
+static unsigned long long g_sd0; static long g_sv0, g_si0;
 static int cpu_khz(int cpu) {
 	char path[96]; int v = 0;
 	if (cpu < 0) return 0;
@@ -592,11 +610,15 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_swapBuffers(JNIEnv *env, jobject self, 
 					gc, cpu_khz(gc), rc, cpu_khz(rc),
 					(jg_rt_cmds - g_cmds0) / frames, (jg_rt_syncs - g_syncs0) / frames, jg_draws / frames, (jg_calls - jg_draws) / frames, (double)jg_skipped / frames);
 				jg_rt_report_syncs(frames);
+				{ unsigned long long d; long v, iv; sched_read(&d, &v, &iv);
+				  LOGI("sched (game thread, per frame): runnable-but-waiting-for-a-core %.2f ms, voluntary switches (blocked/slept) %.1f, involuntary (preempted) %.1f",
+					(d - g_sd0) / 1e6 / frames, (v - g_sv0) / frames, (iv - g_si0) / frames); }
 			} else if (frames > 0) {
 				LOGI("perf: %.1f fps | game thread: %.1f ms cpu/frame | %.0f draws/frame, %.0f other GL calls/frame | %.0f redundant state calls skipped/frame | %.1f ms waiting in swap",
 					frames / secs, cpu, jg_draws / frames, (jg_calls - jg_draws) / frames,
 					(double)jg_skipped / frames, g_swapNs / 1e6 / frames);
 			}
+			sched_read(&g_sd0, &g_sv0, &g_si0);
 			jg_gl_ns = jg_draw_ns = jg_calls = jg_draws = jg_skipped = 0; g_swapNs = 0; g_statStart = t1; g_statSwaps = g_swaps; g_cpu0 = jg_thread_cpu_ns();
 			g_rcpu0 = jg_rt_render_cpu_ns(); g_rbusy0 = jg_rt_render_busy_ns(); g_wsync0 = jg_rt_wait_sync_ns; g_wswap0 = jg_rt_wait_swap_ns; g_wfull0 = jg_rt_wait_full_ns;
 			g_syncs0 = jg_rt_syncs; g_cmds0 = jg_rt_cmds; g_wfence0 = jg_rt_wait_fence_ns; g_fences0 = jg_rt_fences;
