@@ -23,6 +23,8 @@ extern int jg_bound_array, jg_bound_elem;
 void jg_pixelstore(int pname, int param);
 size_t jg_pixbytes(int w, int h, int d, int format, int type);   /* (size_t)-1 when unknown */
 
+extern unsigned long long jg_rt_fences, jg_rt_wait_fence_ns;
+int jg_rt_render_cpu_id(void);
 extern unsigned long long jg_rt_wait_sync_ns, jg_rt_wait_swap_ns, jg_rt_wait_full_ns, jg_rt_syncs, jg_rt_cmds;
 extern int (*jg_rt_special)(unsigned id, char *rec, uint64_t *ret);
 extern void (*jg_rt_log)(const char *msg);

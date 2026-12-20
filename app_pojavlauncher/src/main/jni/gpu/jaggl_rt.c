@@ -11,6 +11,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <time.h>
+#include <sched.h>
 #include "jaggl_common.h"
 #include "jaggl_rt.h"
 
@@ -37,11 +38,13 @@ static unsigned long long sync_seq, done_seq;
 static unsigned long long frames_submitted, frames_done;
 static int stop_flag, thr_exited;
 static unsigned long long cmd_seq;                  /* records allocated (producer) */
-static volatile unsigned long long exec_cmds;        /* records executed (published per chunk) */
+static unsigned long long exec_cmds;        /* records executed (published per chunk) */
 
 /* statistics (producer side counters are only touched by the game thread; the render thread ones by itself) */
-unsigned long long jg_rt_wait_sync_ns, jg_rt_wait_swap_ns, jg_rt_wait_full_ns, jg_rt_syncs, jg_rt_cmds;
+unsigned long long jg_rt_fences, jg_rt_wait_fence_ns, jg_rt_wait_sync_ns, jg_rt_wait_swap_ns, jg_rt_wait_full_ns, jg_rt_syncs, jg_rt_cmds;
 static volatile unsigned long long cons_busy_ns, cons_cpu_ns;
+static volatile int cons_cpu_id;
+int jg_rt_render_cpu_id(void) { return cons_cpu_id; }
 static unsigned long long sync_by_id[512];
 
 static inline unsigned long long now_ns(void) { return jg_now(); }
@@ -152,12 +155,11 @@ static void run_chunk(Chunk *c) {
 			pthread_cond_broadcast(&cv_prod);
 			pthread_mutex_unlock(&m);
 		}
-		if (stop) { stop_flag = 1; pthread_mutex_lock(&m); exec_cmds += n; pthread_mutex_unlock(&m); return; }
+		__atomic_fetch_add(&exec_cmds, 1, __ATOMIC_RELEASE);
+		if (stop) { stop_flag = 1; return; }
 		off += size;
 	}
-	pthread_mutex_lock(&m);
-	exec_cmds += n;
-	pthread_mutex_unlock(&m);
+	(void)n;
 }
 
 static void *render_main(void *arg) {
@@ -172,7 +174,7 @@ static void *render_main(void *arg) {
 		unsigned long long t0 = now_ns();
 		run_chunk(c);
 		cons_busy_ns += now_ns() - t0;
-		cons_cpu_ns = cpu_ns();
+		cons_cpu_ns = cpu_ns(); cons_cpu_id = sched_getcpu();
 		pthread_mutex_lock(&m);
 		if (c->oversize) { free(c); n_chunks--; } else { c->next = free_list; free_list = c; }
 		pthread_cond_broadcast(&cv_prod);
@@ -337,13 +339,15 @@ int jg_map_async(unsigned fnid, int target, int access, void **out) {
 	if (!id) return 0;
 	MapEnt *e = map_ent(id, 0);
 	if (!e || !e->ptr) return 0;
-	if (e->pending > exec_cmds) {
+	if (e->pending > __atomic_load_n(&exec_cmds, __ATOMIC_ACQUIRE)) {
 		submit_cur();
 		unsigned long long t0 = now_ns();
-		pthread_mutex_lock(&m);
-		while (exec_cmds < e->pending) pthread_cond_wait(&cv_prod, &m);
-		pthread_mutex_unlock(&m);
-		jg_rt_wait_sync_ns += now_ns() - t0;
+		unsigned spins = 0;
+		while (e->pending > __atomic_load_n(&exec_cmds, __ATOMIC_ACQUIRE)) {
+			if (++spins < 200) sched_yield(); else { struct timespec ts = { 0, 100000 }; nanosleep(&ts, NULL); }
+		}
+		jg_rt_wait_fence_ns += now_ns() - t0;
+		jg_rt_fences++;
 	}
 	char *rec = jg_rt_alloc(fnid, 2, 0, NULL);
 	uint64_t *w = (uint64_t *)(rec + 8);

@@ -7,6 +7,8 @@
 #include <dlfcn.h>
 #include <pthread.h>
 #include <stdio.h>
+#include <sched.h>
+#include <stdio.h>
 #include "jaggl_common.h"
 #include "jaggl_rt.h"
 
@@ -68,7 +70,7 @@ static int g_swapCalls;
 static volatile long long g_swaps;
 unsigned long long jg_gl_ns, jg_draw_ns, jg_calls, jg_draws;
 static unsigned long long g_swapNs, g_statStart, g_statSwaps;
-static unsigned long long g_cpu0, g_rcpu0, g_rbusy0, g_wsync0, g_wswap0, g_wfull0, g_syncs0, g_cmds0;
+static unsigned long long g_cpu0, g_rcpu0, g_rbusy0, g_wsync0, g_wswap0, g_wfull0, g_syncs0, g_cmds0, g_wfence0, g_fences0;
 static int g_es = 2;
 
 /* Small logical GL state cache. Calls are issued from one game/render thread today.
@@ -290,6 +292,14 @@ void *jaggl_glsym(const char *name) {
 }
 
 /* ---- render thread glue (see jaggl_rt.c) ---- */
+static int cpu_khz(int cpu) {
+	char path[96]; int v = 0;
+	if (cpu < 0) return 0;
+	snprintf(path, sizeof path, "/sys/devices/system/cpu/cpu%d/cpufreq/scaling_cur_freq", cpu);
+	FILE *f = fopen(path, "r");
+	if (f) { if (fscanf(f, "%d", &v) != 1) v = 0; fclose(f); }
+	return v;
+}
 static int g_want_rt, g_rt_disabled, g_rt_ctx_ok;
 static volatile unsigned long long g_rt_swapNs;
 
@@ -515,16 +525,20 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_swapBuffers(JNIEnv *env, jobject self, 
 		if (!g_statStart) {
 			g_statStart = t1; g_statSwaps = g_swaps; g_cpu0 = jg_thread_cpu_ns();
 			g_rcpu0 = jg_rt_render_cpu_ns(); g_rbusy0 = jg_rt_render_busy_ns(); g_wsync0 = jg_rt_wait_sync_ns; g_wswap0 = jg_rt_wait_swap_ns; g_wfull0 = jg_rt_wait_full_ns;
-			g_syncs0 = jg_rt_syncs; g_cmds0 = jg_rt_cmds;
+			g_syncs0 = jg_rt_syncs; g_cmds0 = jg_rt_cmds; g_wfence0 = jg_rt_wait_fence_ns; g_fences0 = jg_rt_fences;
 		} else if (t1 - g_statStart >= 3000000000ull) {
 			double secs = (t1 - g_statStart) / 1e9, frames = (double)(g_swaps - g_statSwaps);
 			double cpu = (jg_thread_cpu_ns() - g_cpu0) / 1e6 / (frames > 0 ? frames : 1);
 			if (frames > 0 && jg_rt_on) {
-				LOGI("perf: %.1f fps | render thread ON | game thread: %.1f ms cpu/frame, waiting %.1f ms/frame (syncs %.1f, previous frame %.1f, queue full %.1f) | render thread: %.1f ms busy, %.1f ms cpu per frame | %.0f queued calls, %.1f sync calls per frame | %.0f draws/frame, %.0f other GL calls/frame | %.0f redundant state calls skipped/frame",
-					frames / secs, cpu,
-					(jg_rt_wait_sync_ns - g_wsync0 + jg_rt_wait_swap_ns - g_wswap0 + jg_rt_wait_full_ns - g_wfull0) / 1e6 / frames,
-					(jg_rt_wait_sync_ns - g_wsync0) / 1e6 / frames, (jg_rt_wait_swap_ns - g_wswap0) / 1e6 / frames, (jg_rt_wait_full_ns - g_wfull0) / 1e6 / frames,
+				double wsync = (jg_rt_wait_sync_ns - g_wsync0) / 1e6 / frames, wswap = (jg_rt_wait_swap_ns - g_wswap0) / 1e6 / frames, wfull = (jg_rt_wait_full_ns - g_wfull0) / 1e6 / frames;
+				double wfence = (jg_rt_wait_fence_ns - g_wfence0) / 1e6 / frames;
+				double wall = secs * 1000.0 / frames;
+				int gc = sched_getcpu(), rc = jg_rt_render_cpu_id();
+				LOGI("perf: %.1f fps (%.1f ms/frame) | render thread ON | game thread: %.1f ms cpu, waits %.1f ms (syncs %.1f, buffer fence %.1f in %.1f/frame, previous frame %.1f, queue full %.1f), NOT RUNNING/other %.1f ms | render thread: %.1f ms busy, %.1f ms cpu | cpus game %d (%d kHz) render %d (%d kHz) | %.0f queued calls, %.1f sync calls per frame | %.0f draws/frame, %.0f other GL calls/frame | %.0f redundant state calls skipped/frame",
+					frames / secs, wall, cpu, wsync + wswap + wfull, wsync - wfence, wfence, (jg_rt_fences - g_fences0) / frames, wswap, wfull,
+					wall - cpu - (wsync + wswap + wfull),
 					(jg_rt_render_busy_ns() - g_rbusy0) / 1e6 / frames, (jg_rt_render_cpu_ns() - g_rcpu0) / 1e6 / frames,
+					gc, cpu_khz(gc), rc, cpu_khz(rc),
 					(jg_rt_cmds - g_cmds0) / frames, (jg_rt_syncs - g_syncs0) / frames, jg_draws / frames, (jg_calls - jg_draws) / frames, (double)jg_skipped / frames);
 				jg_rt_report_syncs(frames);
 			} else if (frames > 0) {
@@ -534,7 +548,7 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_swapBuffers(JNIEnv *env, jobject self, 
 			}
 			jg_gl_ns = jg_draw_ns = jg_calls = jg_draws = jg_skipped = 0; g_swapNs = 0; g_statStart = t1; g_statSwaps = g_swaps; g_cpu0 = jg_thread_cpu_ns();
 			g_rcpu0 = jg_rt_render_cpu_ns(); g_rbusy0 = jg_rt_render_busy_ns(); g_wsync0 = jg_rt_wait_sync_ns; g_wswap0 = jg_rt_wait_swap_ns; g_wfull0 = jg_rt_wait_full_ns;
-			g_syncs0 = jg_rt_syncs; g_cmds0 = jg_rt_cmds;
+			g_syncs0 = jg_rt_syncs; g_cmds0 = jg_rt_cmds; g_wfence0 = jg_rt_wait_fence_ns; g_fences0 = jg_rt_fences;
 		}
 		return;
 	}
