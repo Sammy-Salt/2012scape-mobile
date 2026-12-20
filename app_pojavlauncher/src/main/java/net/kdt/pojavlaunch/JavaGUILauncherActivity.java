@@ -558,7 +558,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
                         String[] p = s.split(" ");
                         if (p.length == 4) {
                             int x = Integer.parseInt(p[0]), y = Integer.parseInt(p[1]), w = Integer.parseInt(p[2]), hh = Integer.parseInt(p[3]);
-                            final String key = s + "|" + mTextureView.getWidth() + "x" + mTextureView.getHeight() + "|" + AWTCanvasView.AWT_CANVAS_WIDTH;
+                            final String key = s + "|" + mTextureView.getWidth() + "x" + mTextureView.getHeight() + "@" + mTextureView.getX() + "," + mTextureView.getY() + "|" + AWTCanvasView.AWT_CANVAS_WIDTH;
                             if (!key.equals(mRectKey) && w > 0 && hh > 0) {
                                 mRectKey = key;
                                 final float sx = mTextureView.getWidth() / (float) AWTCanvasView.AWT_CANVAS_WIDTH;
@@ -567,18 +567,15 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
                                 final float tx = x * sx, ty = y * sy;
                                 Logger.appendToLog("[gpu] game canvas " + w + "x" + hh + " at " + x + "," + y + " -> surface follows it (view " + pw + "x" + ph + ")");
                                 sv.getHolder().setFixedSize(w, hh);
-                                android.view.ViewGroup.LayoutParams lp = sv.getLayoutParams();
-                                lp.width = pw; lp.height = ph;
+                                // Absolute placement inside the parent (no dependence on layout timing): top-left anchored with margins.
+                                androidx.constraintlayout.widget.ConstraintLayout.LayoutParams lp =
+                                        new androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(pw, ph);
+                                lp.startToStart = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID;
+                                lp.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID;
+                                lp.leftMargin = Math.round(mTextureView.getX() + tx);
+                                lp.topMargin = Math.round(mTextureView.getY() + ty);
+                                sv.setTranslationX(0); sv.setTranslationY(0);
                                 sv.setLayoutParams(lp);
-                                sv.post(() -> {
-                                    // where the view actually ended up, then move it onto the canvas rectangle
-                                    int[] loc = new int[2], tloc = new int[2];
-                                    sv.setTranslationX(0); sv.setTranslationY(0);
-                                    sv.getLocationOnScreen(loc);
-                                    mTextureView.getLocationOnScreen(tloc);
-                                    sv.setTranslationX(tloc[0] + tx - loc[0]);
-                                    sv.setTranslationY(tloc[1] + ty - loc[1]);
-                                });
                             }
                         }
                     }
