@@ -4,6 +4,8 @@
 // Context, surface and native-memory glue for the client's jaggl/jaclib natives on Android.
 // The client's GL calls (jaggl_gen.c) go to libgl4es, which translates desktop OpenGL to GLES2 on the
 // EGL context created here. The window comes from a SurfaceView in the launcher (GpuBridge.nativeSetSurface).
+#include <sys/syscall.h>
+#include <unistd.h>
 #include <android/log.h>
 #include <android/native_window.h>
 #include <android/native_window_jni.h>
@@ -328,14 +330,20 @@ static void pin_self(int cpu) {
 	cpu_set_t set; CPU_ZERO(&set); CPU_SET(cpu, &set);
 	sched_setaffinity(0, sizeof set, &set);
 }
+static int g_pin_a = -1, g_pin_tid;
 static void pin_game_thread_once(void) {
-	if (!g_pin || g_pinned) return;
-	g_pinned = 1;
+	if (!g_pin) return;
+	int tid = (int)syscall(SYS_gettid);
+	if (g_pinned && tid == g_pin_tid) return;   /* the thread calling swap can change (loading screen -> game thread): pin whichever calls now */
+	int first = !g_pinned;
+	g_pinned = 1; g_pin_tid = tid;
 	int a, b = -1;
-	if (!pick_fast(&a, &b)) { LOGI("cpu pinning: no fast/slow core split found, not pinning"); return; }
-	pin_self(a);
-	jg_rt_pin_cpu = b;
-	LOGI("cpu pinning: game thread -> cpu%d, render thread -> cpu%d", a, b);
+	if (first) {
+		if (!pick_fast(&a, &b)) { LOGI("cpu pinning: no fast/slow core split found, not pinning"); g_pin = 0; return; }
+		g_pin_a = a; jg_rt_pin_cpu = b;
+	}
+	pin_self(g_pin_a);
+	LOGI("cpu pinning: swap thread tid %d -> cpu%d, render thread -> cpu%d", tid, g_pin_a, jg_rt_pin_cpu);
 }
 
 static int g_want_rt, g_rt_disabled, g_rt_ctx_ok;

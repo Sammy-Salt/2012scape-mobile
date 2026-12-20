@@ -23,7 +23,7 @@ final class GcWatch implements Runnable {
 
     private final Map<String, long[]> lastGc = new HashMap<String, long[]>();
     private boolean dumped;
-    private long lastStack;
+    private long lastStack, lastFind;
 
     public void run() {
         System.out.println("[gcwatch] on");
@@ -35,7 +35,11 @@ final class GcWatch implements Runnable {
         while (true) {
             try {
                 Thread.sleep(2);
-                if (game == null || !game.isAlive()) game = find("darkan-game");
+                if ((game == null || !game.isAlive()) && System.currentTimeMillis() - lastFind > 1000) {
+                    lastFind = System.currentTimeMillis();
+                    game = find("darkan-game");
+                    if (game != null) System.out.println("[gcwatch] watching thread " + game.getName());
+                }
                 if (game != null) {
                     Thread.State st = game.getState();
                     inc(states, st.toString());
@@ -71,6 +75,9 @@ final class GcWatch implements Runnable {
 
     private static Thread find(String name) {
         for (Thread t : Thread.getAllStackTraces().keySet()) if (name.equals(t.getName())) return t;
+        for (Thread t : Thread.getAllStackTraces().keySet()) { // fallback: the thread running GameShell.run
+            for (StackTraceElement e : t.getStackTrace()) if (e.getClassName().endsWith("GameShell") && e.getMethodName().equals("run")) return t;
+        }
         return null;
     }
 
