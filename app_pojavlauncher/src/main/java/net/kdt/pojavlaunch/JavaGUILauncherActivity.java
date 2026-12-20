@@ -567,6 +567,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
                 javaArgList.add("-Drs.profile=true");
                 javaArgList.add("-XX:+PrintCompilation"); // shows whether the hot drawing methods get fully optimized
             }
+            if (ScapeSettings.showStats(this)) javaArgList.add("-Drs.gcwatch=true"); // diagnostic logging only
             javaArgList.addAll(ScapeSettings.runtimeFlags(this));
             if (mGpu && mSinglePlayer) {
                 // wait for the GPU view's window; the client asks for it when its renderer starts

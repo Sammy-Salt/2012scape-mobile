@@ -26,6 +26,7 @@ public final class SPMain {
             System.out.println("[SPMain] could not install mouse button fix: " + t);
         }
         Profiler.startIfRequested();
+        GcWatch.startIfRequested();
         Thread fill = new Thread(new Runnable() {
             public void run() {
                 int lastW = -1, lastH = -1;
