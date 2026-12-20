@@ -89,13 +89,6 @@ android {
             keyAlias "androiddebugkey"
             keyPassword "android"
         }
-        // Real release key: CI decodes it from the RELEASE_KEYSTORE_B64 secret and exports these variables.
-        releaseKey {
-            storeFile System.getenv("RELEASE_KEYSTORE_FILE") ? file(System.getenv("RELEASE_KEYSTORE_FILE")) : file("debug.keystore")
-            storePassword System.getenv("RELEASE_KEYSTORE_FILE") ? System.getenv("RELEASE_KEYSTORE_PASSWORD") : "android"
-            keyAlias System.getenv("RELEASE_KEYSTORE_FILE") ? System.getenv("RELEASE_KEY_ALIAS") : "androiddebugkey"
-            keyPassword System.getenv("RELEASE_KEYSTORE_FILE") ? System.getenv("RELEASE_KEYSTORE_PASSWORD") : "android"
-        }
         googlePlayBuild {
             storeFile file("upload.jks")
             storePassword System.getenv("GPLAY_KEYSTORE_PASSWORD")
@@ -140,11 +133,8 @@ android {
             // defaultConfig already set
             // multiDexEnabled = true
             // debuggable = true
-            // signed with the real release key when CI provides it, otherwise (local/test builds) with the debug key
-            signingConfig signingConfigs.releaseKey
-            resValue 'string', 'storageProviderAuthorities', 'org.darkanmobile.app.scoped.gamefolder'
-            resValue 'string', 'shareProviderAuthority', 'org.darkanmobile.app.scoped.controlfolder'
-            resValue 'string', 'application_package', 'org.darkanmobile.app'
+            resValue 'string', 'storageProviderAuthorities', 'net.kdt.pojavlaunch.scoped.gamefolder'
+            resValue 'string', 'application_package', 'net.kdt.pojavlaunch'
         }
         gplay {
             initWith release
