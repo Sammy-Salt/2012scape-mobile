@@ -311,7 +311,8 @@ size_t jg_pixbytes(int w, int h, int d, int format, int type) {
  * unmap/BufferData/BufferSubData of the same buffer has not run yet: each buffer remembers the sequence number of its last such
  * call, and a map waits until the render thread has executed past it (normally long done: it was last frame). */
 typedef struct { int id; void *ptr; unsigned long long pending; void *shadow; size_t size; } MapEnt;
-#define MAP_SLOTS 2048
+#define MAP_SLOTS 65536     /* direct-mapped by buffer id; ids past the table size used to evict each other (log 123831: sizes lost, shadows rebuilt) */
+static int used_slots[MAP_SLOTS]; static int n_used;
 static MapEnt mapt[MAP_SLOTS];
 /* ---- shadow buffers (setting "Buffer writes without waiting", -Ddarkan.shadowmap=true) ----
  * With a shadow the game thread never touches gl4es' memory: the first map of a buffer copies its contents into a private
@@ -335,12 +336,13 @@ static MapEnt *map_ent(int id, int create) {
 	if (e->id == id) return e;
 	if (!create) return NULL;
 	retire(e->shadow);
+	if (!e->id) used_slots[n_used++] = (int)((unsigned)id & (MAP_SLOTS - 1));
 	e->id = id; e->ptr = NULL; e->pending = 0; e->shadow = NULL; e->size = 0;
 	return e;
 }
 /* forget pointers and shadows (buffers were deleted / thread restarted) but keep the remembered buffer sizes */
 void jg_map_clear(void) {
-	for (int i = 0; i < MAP_SLOTS; i++) { retire(mapt[i].shadow); mapt[i].shadow = NULL; mapt[i].ptr = NULL; mapt[i].pending = 0; }
+	for (int k = 0; k < n_used; k++) { MapEnt *m = &mapt[used_slots[k]]; retire(m->shadow); m->shadow = NULL; m->ptr = NULL; m->pending = 0; }
 }
 void jg_map_touch(int target, int drop_ptr) {
 	if (!jg_rt_on) return;
