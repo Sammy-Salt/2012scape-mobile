@@ -310,18 +310,37 @@ size_t jg_pixbytes(int w, int h, int d, int format, int type) {
  * and return the remembered pointer at once. The one hazard is the game writing into that memory while an earlier queued
  * unmap/BufferData/BufferSubData of the same buffer has not run yet: each buffer remembers the sequence number of its last such
  * call, and a map waits until the render thread has executed past it (normally long done: it was last frame). */
-typedef struct { int id; void *ptr; unsigned long long pending; } MapEnt;
-static MapEnt mapt[256];
+typedef struct { int id; void *ptr; unsigned long long pending; void *shadow; size_t size; } MapEnt;
+#define MAP_SLOTS 2048
+static MapEnt mapt[MAP_SLOTS];
+/* ---- shadow buffers (setting "Buffer writes without waiting", -Ddarkan.shadowmap=true) ----
+ * With a shadow the game thread never touches gl4es' memory: the first map of a buffer copies its contents into a private
+ * malloc'd shadow, every map returns the shadow at once (no fence, no queued map call), and glUnmapBufferARB queues one
+ * glBufferSubData(whole buffer) whose data is copied from the shadow into the command stream. glBufferSubData on a shadowed
+ * buffer is applied to the shadow too; glBufferData drops it. Buffers over SHADOW_MAX bytes keep the fenced path. */
+int jg_shadow_on;
+#define SHADOW_MAX (4u << 20)
+unsigned long long jg_map_shadow_maps, jg_map_shadow_bytes, jg_map_fenced_maps;
+static void *retired[64]; static int n_retired;
+static void retire(void *p) {            /* freed late: the game could in theory still hold a pointer from a map just before a delete */
+	if (!p) return;
+	if (n_retired == 64) { free(retired[0]); memmove(retired, retired + 1, 63 * sizeof retired[0]); n_retired--; }
+	retired[n_retired++] = p;
+}
 
 static int bound_for(int target) { return target == 0x8892 ? jg_bound_array : target == 0x8893 ? jg_bound_elem : 0; }
 static MapEnt *map_ent(int id, int create) {
-	MapEnt *e = &mapt[(unsigned)id & 255];
+	MapEnt *e = &mapt[(unsigned)id & (MAP_SLOTS - 1)];
 	if (e->id == id) return e;
 	if (!create) return NULL;
-	e->id = id; e->ptr = NULL; e->pending = 0;
+	retire(e->shadow);
+	e->id = id; e->ptr = NULL; e->pending = 0; e->shadow = NULL; e->size = 0;
 	return e;
 }
-void jg_map_clear(void) { memset(mapt, 0, sizeof mapt); }
+/* forget pointers and shadows (buffers were deleted / thread restarted) but keep the remembered buffer sizes */
+void jg_map_clear(void) {
+	for (int i = 0; i < MAP_SLOTS; i++) { retire(mapt[i].shadow); mapt[i].shadow = NULL; mapt[i].ptr = NULL; mapt[i].pending = 0; }
+}
 void jg_map_touch(int target, int drop_ptr) {
 	if (!jg_rt_on) return;
 	int id = bound_for(target);
@@ -331,17 +350,70 @@ void jg_map_touch(int target, int drop_ptr) {
 	e->pending = cmd_seq;
 	if (drop_ptr) e->ptr = NULL;
 }
-void jg_map_learn(int target, void *ptr) {
+/* glBufferData(target, size, data): remember the size, drop pointer and shadow */
+void jg_map_bufdata(int target, int size) {
 	int id = bound_for(target);
-	if (!id || !ptr) return;
+	if (!id) return;
 	MapEnt *e = map_ent(id, 1);
+	retire(e->shadow); e->shadow = NULL; e->ptr = NULL;
+	e->size = size > 0 ? (size_t)size : 0;
+	e->pending = jg_rt_on ? cmd_seq : 0;
+}
+/* glBufferSubData(target, off, size, data): keep a shadow in step with it */
+void jg_map_subdata(int target, int off, int size, const void *data) {
+	if (!jg_rt_on) return;
+	int id = bound_for(target);
+	if (!id) return;
+	MapEnt *e = map_ent(id, 0);
+	if (!e) return;
+	if (e->shadow) {
+		if (data && off >= 0 && size > 0 && (size_t)off + (size_t)size <= e->size) memcpy((char *)e->shadow + off, data, (size_t)size);
+		else { retire(e->shadow); e->shadow = NULL; e->ptr = NULL; }   /* unusual call: fall back to a fresh sync map */
+	}
+	e->pending = cmd_seq;
+}
+/* after the first (sync) map: build the shadow, give the real mapping back, and return the pointer the game should use */
+void *jg_map_learn(int target, void *ptr, unsigned unmap_id) {
+	int id = bound_for(target);
+	if (!id || !ptr) return ptr;
+	MapEnt *e = map_ent(id, 1);
+	if (jg_shadow_on && e->size > 0 && e->size <= SHADOW_MAX) {
+		void *sh = malloc(e->size);
+		if (sh) {
+			memcpy(sh, ptr, e->size);          /* the render thread is idle here: the sync map just finished */
+			e->shadow = sh; e->ptr = NULL; e->pending = 0;
+			char *rec = jg_rt_alloc(unmap_id, 1, 0, NULL); uint64_t *w = (uint64_t *)(rec + 8);
+			w[0] = 0; memcpy(&w[0], &target, sizeof target);       /* real unmap: gl4es' mapped flag must not stay set */
+			return sh;
+		}
+	}
 	e->ptr = ptr; e->pending = 0;
+	return ptr;
+}
+/* glUnmapBufferARB on a shadowed buffer: queue a whole-buffer glBufferSubData from the shadow. Returns 1 if handled. */
+int jg_map_unmap(int target, unsigned subdata_id) {
+	if (!jg_rt_on) return 0;
+	int id = bound_for(target);
+	if (!id) return 0;
+	MapEnt *e = map_ent(id, 0);
+	if (!e || !e->shadow) return 0;
+	char *blob; char *rec = jg_rt_alloc(subdata_id, 4, e->size, &blob); uint64_t *w = (uint64_t *)(rec + 8);
+	int32_t off = 0, sz = (int32_t)e->size;
+	w[0] = 0; memcpy(&w[0], &target, sizeof target);
+	w[1] = 0; memcpy(&w[1], &off, sizeof off);
+	w[2] = 0; memcpy(&w[2], &sz, sizeof sz);
+	memcpy(blob, e->shadow, e->size);
+	w[3] = (uint64_t)(blob - rec);
+	jg_map_shadow_bytes += e->size;
+	return 1;
 }
 int jg_map_async(unsigned fnid, int target, int access, void **out) {
 	int id = bound_for(target);
 	if (!id) return 0;
 	MapEnt *e = map_ent(id, 0);
+	if (e && e->shadow) { *out = e->shadow; jg_map_shadow_maps++; return 1; }
 	if (!e || !e->ptr) return 0;
+	jg_map_fenced_maps++;
 	if (e->pending > __atomic_load_n(&exec_cmds, __ATOMIC_ACQUIRE)) {
 		submit_cur();
 		unsigned long long t0 = now_ns();

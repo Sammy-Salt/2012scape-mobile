@@ -107,6 +107,11 @@
             android:summary="The game sleeps a few milliseconds every frame depending on its own CPU usage preference; on this phone the log shows it asleep about a third of the time. This turns that sleep off. Picture and game logic unchanged; the game still keeps its normal 50 ticks per second. Off unless you turn it on; applies next time you start offline play."
             android:defaultValue="false" />
         <androidx.preference.SwitchPreferenceCompat
+            android:key="shadowMap"
+            android:title="Buffer writes without waiting (experimental, needs GL on its own thread)"
+            android:summary="The game currently waits for the GL thread about nine times a frame before it may write into a GL buffer. This gives it private copies to write into instead (a copy of each buffer is sent to the GL thread afterwards). Picture unchanged. If you see broken or flickering geometry, turn it off. Off unless you turn it on; applies next time you start offline play."
+            android:defaultValue="false" />
+        <androidx.preference.SwitchPreferenceCompat
             android:key="pinFastCores"
             android:title="Run game and GL threads on the fast CPU cores (experimental, GPU drawing)"
             android:summary="The phone has a few fast and several slow CPU cores, and the log shows the game thread sometimes landing on a slow one. This keeps the game thread on the fastest core and the GL thread on the second fastest. Picture unchanged. Off unless you turn it on; applies next time you start offline play."

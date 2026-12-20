@@ -273,6 +273,7 @@ if len(sys.argv) > 3:
             px.append("\tif (v0 == 0x8892) jg_bound_array = v1; else if (v0 == 0x8893) jg_bound_elem = v1;")
         if nm == 'glPixelStorei':
             px.append("\tjg_pixelstore(v0, v1);")
+        if nm == 'glBufferDataARB': px.append("\tjg_map_bufdata(v0, v1);")   # sizes are tracked from the start, not only once the thread runs
         px.append("\tif (__builtin_expect(!jg_rt_on, 1)) " + direct)
         if offs is not None:
             cond = "jg_bound_elem == 0" if nm == 'glDrawElements' else "jg_bound_array == 0"
@@ -285,10 +286,10 @@ if len(sys.argv) > 3:
             px += ["\tvoid *mp;", "\tif (jg_map_async(%d, v0, v1, &mp)) return mp;" % i,
                    "\tchar *rec = jg_rt_alloc(%d, 2, 0, 0); uint64_t *w = (uint64_t *)(rec + 8);" % i,
                    "\tw[0] = 0; memcpy(&w[0], &v0, sizeof v0); w[1] = 0; memcpy(&w[1], &v1, sizeof v1);",
-                   "\tjg_rt_sync(rec);", "\tconst void *r; memcpy(&r, &jg_rt_ret, sizeof r);", "\tjg_map_learn(v0, (void *)r);", "\treturn r;", "}"]
+                   "\tjg_rt_sync(rec);", "\tconst void *r; memcpy(&r, &jg_rt_ret, sizeof r);", "\treturn jg_map_learn(v0, (void *)r, %d);" % names.index('glUnmapBufferARB'), "}"]
             p += px; fn_names.append(nm); ex_names.append(i); p.append(""); continue
         if nm == 'glUnmapBufferARB':
-            px += ["\tjg_map_touch(v0, 0);",
+            px += ["\tif (jg_map_unmap(v0, %d)) return 1;" % names.index('glBufferSubDataARB'), "\tjg_map_touch(v0, 0);",
                    "\tchar *rec = jg_rt_alloc(%d, 1, 0, 0); uint64_t *w = (uint64_t *)(rec + 8); memcpy(&w[0], &v0, sizeof v0);" % i, "\tjg_map_touch(v0, 0);", "\treturn 1;", "}"]
             p += px; fn_names.append(nm); ex_names.append(i); p.append(""); continue
         if False:
@@ -317,7 +318,7 @@ if len(sys.argv) > 3:
                 px.append("\t%s r; memcpy(&r, &jg_rt_ret, sizeof r); return r;" % rt)
         elif blob:
             px.append("\tif (is_raw) jg_rt_sync(rec);")
-        if nm in ('glBufferDataARB', 'glBufferSubDataARB'): px.append("\tjg_map_touch(v0, %d);" % (1 if nm == 'glBufferDataARB' else 0))
+        if nm == 'glBufferSubDataARB': px.append("\tjg_map_subdata(v0, v1, v2, v3);")
         if nm == 'glDeleteBuffersARB': px.append("\tjg_map_clear();")
         px.append("}")
         p += px

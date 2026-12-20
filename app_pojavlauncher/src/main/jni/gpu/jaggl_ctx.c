@@ -315,7 +315,7 @@ static void sched_read(unsigned long long *delay_ns, long *vol, long *invol) {
 		fclose(f);
 	}
 }
-static unsigned long long g_sd0; static long g_sv0, g_si0;
+static unsigned long long g_sd0; static long g_sv0, g_si0, g_shm0, g_fm0; static unsigned long long g_shb0;
 static int cpu_khz(int cpu) {
 	char path[96]; int v = 0;
 	if (cpu < 0) return 0;
@@ -511,6 +511,13 @@ JNIEXPORT jlong JNICALL Java_jaggl_OpenGL_init(JNIEnv *env, jobject self, jobjec
 		g_want_rt = gb && key ? (*env)->CallStaticBooleanMethod(env, bc, gb, key) : 0;
 		jstring key2 = (*env)->NewStringUTF(env, "darkan.pincpu");
 		g_pin = gb && key2 ? (*env)->CallStaticBooleanMethod(env, bc, gb, key2) : 0;
+#ifdef __OPTIMIZE__
+		LOGI("native build: libjaggl.so compiled with optimisation ON");
+#else
+		LOGI("native build: libjaggl.so compiled with optimisation OFF");
+#endif
+		jstring key3 = (*env)->NewStringUTF(env, "darkan.shadowmap");
+		jg_shadow_on = gb && key3 ? (*env)->CallStaticBooleanMethod(env, bc, gb, key3) : 0;
 		if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
 	}
 	pthread_mutex_lock(&g_lock);
@@ -611,6 +618,8 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_swapBuffers(JNIEnv *env, jobject self, 
 					(jg_rt_cmds - g_cmds0) / frames, (jg_rt_syncs - g_syncs0) / frames, jg_draws / frames, (jg_calls - jg_draws) / frames, (double)jg_skipped / frames);
 				jg_rt_report_syncs(frames);
 				{ unsigned long long d; long v, iv; sched_read(&d, &v, &iv);
+				  LOGI("buffer maps per frame: %.1f from private shadow copies (%.2f MB copied into the queue), %.1f fenced (old path); shadow setting %s",
+					(jg_map_shadow_maps - g_shm0) / frames, (jg_map_shadow_bytes - g_shb0) / 1048576.0 / frames, (jg_map_fenced_maps - g_fm0) / frames, jg_shadow_on ? "ON" : "off");
 				  LOGI("sched (game thread, per frame): runnable-but-waiting-for-a-core %.2f ms, voluntary switches (blocked/slept) %.1f, involuntary (preempted) %.1f",
 					(d - g_sd0) / 1e6 / frames, (v - g_sv0) / frames, (iv - g_si0) / frames); }
 			} else if (frames > 0) {
@@ -618,7 +627,7 @@ JNIEXPORT void JNICALL Java_jaggl_OpenGL_swapBuffers(JNIEnv *env, jobject self, 
 					frames / secs, cpu, jg_draws / frames, (jg_calls - jg_draws) / frames,
 					(double)jg_skipped / frames, g_swapNs / 1e6 / frames);
 			}
-			sched_read(&g_sd0, &g_sv0, &g_si0);
+			sched_read(&g_sd0, &g_sv0, &g_si0); g_shm0 = jg_map_shadow_maps; g_shb0 = jg_map_shadow_bytes; g_fm0 = jg_map_fenced_maps;
 			jg_gl_ns = jg_draw_ns = jg_calls = jg_draws = jg_skipped = 0; g_swapNs = 0; g_statStart = t1; g_statSwaps = g_swaps; g_cpu0 = jg_thread_cpu_ns();
 			g_rcpu0 = jg_rt_render_cpu_ns(); g_rbusy0 = jg_rt_render_busy_ns(); g_wsync0 = jg_rt_wait_sync_ns; g_wswap0 = jg_rt_wait_swap_ns; g_wfull0 = jg_rt_wait_full_ns;
 			g_syncs0 = jg_rt_syncs; g_cmds0 = jg_rt_cmds; g_wfence0 = jg_rt_wait_fence_ns; g_fences0 = jg_rt_fences;

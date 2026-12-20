@@ -33,7 +33,12 @@ unsigned long long jg_rt_render_busy_ns(void);
 unsigned long long jg_rt_render_cpu_ns(void);
 /* async glMapBufferARB (see jaggl_rt.c) */
 int jg_map_async(unsigned fnid, int target, int access, void **out);
-void jg_map_learn(int target, void *ptr);
+void *jg_map_learn(int target, void *ptr, unsigned unmap_id);
+void jg_map_bufdata(int target, int size);
+void jg_map_subdata(int target, int off, int size, const void *data);
+int jg_map_unmap(int target, unsigned subdata_id);
+extern int jg_shadow_on;
+extern unsigned long long jg_map_shadow_maps, jg_map_shadow_bytes, jg_map_fenced_maps;
 void jg_map_touch(int target, int drop_ptr);
 void jg_map_clear(void);
 #endif
