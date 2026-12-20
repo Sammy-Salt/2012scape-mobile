@@ -12,9 +12,13 @@ on:
         description: "Bundle Single RS 2012 (offline world + bots, ~1 GB)"
         type: boolean
         default: true
+      release:
+        description: "Also publish the APK as a GitHub Release (singleplayer-<run number>)"
+        type: boolean
+        default: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -126,3 +130,13 @@ jobs:
           retention-days: 14
 
 # The APK is uploaded as a plain, non-zipped artifact (upload-artifact v7, archive: false) on the run page; do not create GitHub Releases.
+
+      - name: Publish APK to Releases (only when asked)
+        if: inputs.release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "singleplayer-${{ github.run_number }}" out/2012scape-singleplayer.apk \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "2012scape + Single Player #${{ github.run_number }}" \
+            --notes "Installable APK with the Single RS 2012 offline world and bots bundled (plain APK, not zipped). Needs about 4 GB free for install and first launch. Play Offline uses GPU drawing with the GL thread, no frame sleep and shadow buffers switched on by default; all of it can be turned off in Settings."
