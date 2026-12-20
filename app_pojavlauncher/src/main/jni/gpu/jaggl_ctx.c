@@ -4,6 +4,7 @@
 // Context, surface and native-memory glue for the client's jaggl/jaclib natives on Android.
 // The client's GL calls (jaggl_gen.c) go to libgl4es, which translates desktop OpenGL to GLES2 on the
 // EGL context created here. The window comes from a SurfaceView in the launcher (GpuBridge.nativeSetSurface).
+#include <errno.h>
 #include <sys/syscall.h>
 #include <unistd.h>
 #include <android/log.h>
@@ -328,7 +329,8 @@ static int pick_fast(int *fast1, int *fast2) {
 }
 static void pin_self(int cpu) {
 	cpu_set_t set; CPU_ZERO(&set); CPU_SET(cpu, &set);
-	sched_setaffinity(0, sizeof set, &set);
+	int r = sched_setaffinity(0, sizeof set, &set);
+	LOGI("cpu pinning: sched_setaffinity(cpu%d) returned %d errno %d, now on cpu%d", cpu, r, r ? errno : 0, sched_getcpu());
 }
 static int g_pin_a = -1, g_pin_tid;
 static void pin_game_thread_once(void) {

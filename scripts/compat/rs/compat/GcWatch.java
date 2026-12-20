@@ -22,7 +22,7 @@ final class GcWatch implements Runnable {
     }
 
     private final Map<String, long[]> lastGc = new HashMap<String, long[]>();
-    private boolean dumped;
+    private boolean dumped, listed;
     private long lastStack, lastFind;
 
     public void run() {
@@ -61,6 +61,17 @@ final class GcWatch implements Runnable {
                     }
                 }
                 long now = System.currentTimeMillis();
+                if (!listed && now - start > 25000) {
+                    listed = true;
+                    StringBuilder tb = new StringBuilder("[gcwatch] threads at 25 s:");
+                    for (Map.Entry<Thread, StackTraceElement[]> e : Thread.getAllStackTraces().entrySet()) {
+                        StackTraceElement[] st = e.getValue();
+                        tb.append("\n[gcwatch]   ").append(e.getKey().getName()).append(" ").append(e.getKey().getState());
+                        for (int i = 0; i < Math.min(3, st.length); i++)
+                            tb.append(i == 0 ? "  " : " < ").append(st[i].getClassName()).append('.').append(st[i].getMethodName());
+                    }
+                    System.out.println(tb);
+                }
                 if (now >= next) {
                     next = now + 3000;
                     report(states, waits);
