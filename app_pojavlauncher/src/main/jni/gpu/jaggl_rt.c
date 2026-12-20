@@ -16,7 +16,7 @@
 
 #define CHUNK_BYTES (128 * 1024)
 #define MAX_CHUNKS 48                       // 6 MB of commands in flight at most; the game thread waits beyond that
-#define SYNC_FLAG 0x8000u
+#define SYNC_FLAG 0x80000000u
 
 typedef struct Chunk { struct Chunk *next; size_t used, cap; int oversize; char data[]; } Chunk;
 
@@ -35,7 +35,7 @@ static pthread_t thr;
 static int thr_started;
 static unsigned long long sync_seq, done_seq;
 static unsigned long long frames_submitted, frames_done;
-static int stop_flag;
+static int stop_flag, thr_exited;
 
 /* statistics (producer side counters are only touched by the game thread; the render thread ones by itself) */
 unsigned long long jg_rt_wait_sync_ns, jg_rt_wait_swap_ns, jg_rt_wait_full_ns, jg_rt_syncs, jg_rt_cmds;
@@ -171,14 +171,14 @@ static void *render_main(void *arg) {
 		if (c->oversize) { free(c); n_chunks--; } else { c->next = free_list; free_list = c; }
 		pthread_cond_broadcast(&cv_prod);
 		pthread_mutex_unlock(&m);
-		if (stop_flag) return NULL;
+		if (stop_flag) { pthread_mutex_lock(&m); thr_exited = 1; pthread_cond_broadcast(&cv_prod); pthread_mutex_unlock(&m); return NULL; }
 	}
 }
 
 /* Start the render thread. The caller (game thread) must already have released the GL context. Returns 1 when running. */
 int jg_rt_start(void) {
 	if (jg_rt_on) return 1;
-	stop_flag = 0; sync_seq = done_seq = 0; frames_submitted = frames_done = 0;
+	stop_flag = 0; thr_exited = 0; sync_seq = done_seq = 0; frames_submitted = frames_done = 0;
 	if (pthread_create(&thr, NULL, render_main, NULL) != 0) return 0;
 	thr_started = 1;
 	jg_rt_on = 1;
@@ -191,7 +191,13 @@ void jg_rt_stop(void) {
 	char *rec = jg_rt_alloc(0x7003, 0, 0, NULL);       // STOP: releases the context on the render thread
 	(void)rec;
 	submit_cur();
-	pthread_join(thr, NULL);
+	/* never hang the game on a render thread that does not answer: wait up to 3 s, then abandon it */
+	struct timespec dl; clock_gettime(CLOCK_REALTIME, &dl); dl.tv_sec += 3;
+	pthread_mutex_lock(&m);
+	while (!thr_exited) { if (pthread_cond_timedwait(&cv_prod, &m, &dl) != 0) break; }
+	int exited = thr_exited;
+	pthread_mutex_unlock(&m);
+	if (exited) pthread_join(thr, NULL); else { pthread_detach(thr); if (jg_rt_log) jg_rt_log("render thread did not stop within 3 s; abandoned"); }
 	thr_started = 0;
 	jg_rt_on = 0;
 	pthread_mutex_lock(&m);

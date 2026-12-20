@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include <string.h>
 
-#define JG_RAW_FLAG 0x4000u      /* record holds raw pointers (sync calls) instead of copied data */
+#define JG_RAW_FLAG 0x40000000u      /* record holds raw pointers (sync calls) instead of copied data */
 
 extern volatile int jg_rt_on;
 extern uint64_t jg_rt_ret;
