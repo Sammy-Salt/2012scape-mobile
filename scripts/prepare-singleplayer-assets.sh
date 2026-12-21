@@ -51,6 +51,8 @@ python3 "$ROOT/scripts/patch-texture-memo.py" "$CLIENT_SOURCE/src/main/java/com/
 python3 "$ROOT/scripts/patch-gpu.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
 # Optional: skip the client's per-frame "CPU usage" sleep (only active with -Ddarkan.nosleep=true, a manual setting).
 python3 "$ROOT/scripts/patch-cpusleep.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
+# Offline client: drop the useless website bar at the top (Home/Forums/Support/Clans).
+python3 "$ROOT/scripts/patch-hidebar.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
 (
     cd "$CLIENT_SOURCE"
     gradle --no-daemon clean shadowJar

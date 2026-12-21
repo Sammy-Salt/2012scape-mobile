@@ -40,7 +40,11 @@ final class CanvasRect implements Runnable {
                 }
                 if (c == null || !c.isShowing() || c.getWidth() < 50 || c.getHeight() < 50) continue;
                 Point p = c.getLocationOnScreen();
-                String s = p.x + " " + p.y + " " + c.getWidth() + " " + c.getHeight();
+                int cy = p.y, ch = c.getHeight();
+                // Fixed mode is a 765x553 canvas whose top 50 px are the (hidden) web bar: the surface is bottom-aligned
+                // in GL, so a surface 50 px shorter simply crops those rows; mouse coordinates stay consistent.
+                if (c.getWidth() == 765 && ch == 553) { cy += 50; ch -= 50; }
+                String s = p.x + " " + cy + " " + c.getWidth() + " " + ch;
                 if (s.equals(last)) continue;
                 last = s;
                 File tmp = new File(file.getPath() + ".tmp");
