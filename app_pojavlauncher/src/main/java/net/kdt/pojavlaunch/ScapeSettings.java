@@ -46,6 +46,12 @@ public final class ScapeSettings {
     public static boolean pinFastCores(Context c) { return prefs(c).getBoolean("pinFastCores", false); }
     public static boolean showStats(Context c) { return prefs(c).getBoolean("showStats", false); }
     public static int fpsCap(Context c) { return intPref(c, "fpsCap", 60); }
+    /** Interface size slider, 100-200 (percent). */
+    public static int uiScalePercent(Context c) {
+        int v;
+        try { v = prefs(c).getInt("uiScale", 100); } catch (ClassCastException e) { v = intPref(c, "uiScale", 100); }
+        return Math.max(100, Math.min(200, v));
+    }
     public static int botPercent(Context c) { return intPref(c, "botCount", 100); }
     public static float hudScale(Context c) { return intPref(c, "hudSize", 100) / 100f; }
     public static float hudAlpha(Context c) { return intPref(c, "hudOpacity", 100) / 100f; }

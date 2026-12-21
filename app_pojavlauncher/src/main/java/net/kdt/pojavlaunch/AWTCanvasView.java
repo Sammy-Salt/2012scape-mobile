@@ -27,10 +27,14 @@ public class AWTCanvasView extends TextureView implements TextureView.SurfaceTex
     public static volatile int fpsCap = 60;
 
     /** @param width virtual screen width; 0 = the phone's own width, capped at 1920 */
+    /** Interface size in percent (100 = normal): the virtual screen is made smaller by this factor and stretched. */
+    public static volatile int uiScalePercent = 100;
+
     public static void configureForDisplay(int displayW, int displayH, int width) {
         int w = Math.max(displayW, displayH), h = Math.min(displayW, displayH);
         if (w <= 0 || h <= 0) return;
         int cw = width <= 0 ? Math.min(1920, w) & ~1 : width;
+        if (uiScalePercent > 100) cw = Math.max(640, (int) Math.round(cw * 100.0 / uiScalePercent) & ~1);
         AWT_CANVAS_WIDTH = cw;
         AWT_CANVAS_HEIGHT = Math.max(480, (int) Math.round((double) cw * h / w) & ~1);
     }

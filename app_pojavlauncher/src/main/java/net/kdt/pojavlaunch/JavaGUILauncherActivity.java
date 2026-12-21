@@ -104,6 +104,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mSinglePlayer = getIntent().getBooleanExtra(EXTRA_SINGLE_PLAYER, false);
+        AWTCanvasView.uiScalePercent = ScapeSettings.uiScalePercent(this);
         AWTCanvasView.configureForDisplay(getResources().getDisplayMetrics().widthPixels, getResources().getDisplayMetrics().heightPixels,
                 ScapeSettings.renderWidth(this));
         AWTCanvasView.fpsCap = ScapeSettings.fpsCap(this);

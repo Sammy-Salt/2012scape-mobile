@@ -19,6 +19,15 @@
             android:entries="@array/scape_res_entries"
             android:entryValues="@array/scape_res_values"
             android:defaultValue="1200" />
+        <SeekBarPreference
+            android:key="uiScale"
+            android:title="Interface size"
+            android:summary="Makes everything on screen (menus, text and the game picture) bigger, in percent. It draws the game at a smaller size and stretches it, so the picture gets softer the further you go. 100 is normal. Applies next time you start the game."
+            android:defaultValue="100"
+            android:max="200"
+            app:min="100"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true" />
         <ListPreference
             android:key="fpsCap"
             android:title="Frame rate limit"
