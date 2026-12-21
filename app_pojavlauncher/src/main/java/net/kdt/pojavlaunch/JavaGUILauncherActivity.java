@@ -477,8 +477,9 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
         localX = androidx.core.math.MathUtils.clamp(localX, 0f, mTextureView.getWidth());
         localY = androidx.core.math.MathUtils.clamp(localY, 0f, mTextureView.getHeight());
 
-        final int cx = Math.round(localX * AWTCanvasView.AWT_CANVAS_WIDTH / (float) mTextureView.getWidth());
-        final int cy = Math.round(localY * AWTCanvasView.AWT_CANVAS_HEIGHT / (float) mTextureView.getHeight());
+        int[] z = zoomedAwt(localX, localY);
+        final int cx = z != null ? z[0] : Math.round(localX * AWTCanvasView.AWT_CANVAS_WIDTH / (float) mTextureView.getWidth());
+        final int cy = z != null ? z[1] : Math.round(localY * AWTCanvasView.AWT_CANVAS_HEIGHT / (float) mTextureView.getHeight());
         if (mSinglePlayer && logTap) {
             Logger.appendToLog("[TouchTap] raw=" + event.getRawX() + "," + event.getRawY()
                     + " viewScreen=" + viewLocation[0] + "," + viewLocation[1]
@@ -495,8 +496,9 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
         x = androidx.core.math.MathUtils.clamp(x, mTextureView.getX(), mTextureView.getX() + mTextureView.getWidth());
         y = androidx.core.math.MathUtils.clamp(y, mTextureView.getY(), mTextureView.getY() + mTextureView.getHeight());
 
-        final int cx = (int) MathUtils.map(x, mTextureView.getX(), mTextureView.getX() + mTextureView.getWidth(), 0, AWTCanvasView.AWT_CANVAS_WIDTH);
-        final int cy = (int) MathUtils.map(y, mTextureView.getY(), mTextureView.getY() + mTextureView.getHeight(), 0, AWTCanvasView.AWT_CANVAS_HEIGHT);
+        int[] z = zoomedAwt(x - mTextureView.getX(), y - mTextureView.getY());
+        final int cx = z != null ? z[0] : (int) MathUtils.map(x, mTextureView.getX(), mTextureView.getX() + mTextureView.getWidth(), 0, AWTCanvasView.AWT_CANVAS_WIDTH);
+        final int cy = z != null ? z[1] : (int) MathUtils.map(y, mTextureView.getY(), mTextureView.getY() + mTextureView.getHeight(), 0, AWTCanvasView.AWT_CANVAS_HEIGHT);
         if (mSinglePlayer && posLogCount++ < 40)
             Logger.appendToLog("[Touch] game pos " + cx + "," + cy + " (view " + mTextureView.getWidth() + "x" + mTextureView.getHeight()
                     + " at " + mTextureView.getX() + "," + mTextureView.getY() + ", screen " + AWTCanvasView.AWT_CANVAS_WIDTH + "x" + AWTCanvasView.AWT_CANVAS_HEIGHT + ")");
@@ -546,6 +548,17 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
      * surface is resized and moved so it covers exactly that rectangle on the screen.
      */
     private String mRectKey = "";
+    private volatile float mZoomK = 1f, mZoomOx, mZoomOy, mZoomS = 1f;
+    private volatile int mZoomX, mZoomY, mZoomW, mZoomH;
+    /** True when the canvas is shown scaled up: converts view-local pixels to AWT screen coordinates. */
+    private int[] zoomedAwt(float localX, float localY) {
+        if (mZoomK <= 1f || mZoomW <= 0) return null;
+        float ax = mZoomX + (localX - mZoomOx) / (mZoomS * mZoomK);
+        float ay = mZoomY + (localY - mZoomOy) / (mZoomS * mZoomK);
+        ax = androidx.core.math.MathUtils.clamp(ax, mZoomX, mZoomX + mZoomW - 1);
+        ay = androidx.core.math.MathUtils.clamp(ay, mZoomY, mZoomY + mZoomH - 1);
+        return new int[]{Math.round(ax), Math.round(ay)};
+    }
     private void startCanvasRectFollower(final android.view.SurfaceView sv) {
         final File rectFile = new File(Tools.DIR_DATA, "gpu_canvas_rect.txt");
         rectFile.delete();
@@ -563,9 +576,15 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
                                 mRectKey = key;
                                 final float sx = mTextureView.getWidth() / (float) AWTCanvasView.AWT_CANVAS_WIDTH;
                                 final float sy = mTextureView.getHeight() / (float) AWTCanvasView.AWT_CANVAS_HEIGHT;
-                                final int pw = Math.max(1, Math.round(w * sx)), ph = Math.max(1, Math.round(hh * sy));
-                                final float tx = x * sx, ty = y * sy;
-                                Logger.appendToLog("[gpu] game canvas " + w + "x" + hh + " at " + x + "," + y + " -> surface follows it (view " + pw + "x" + ph + ")");
+                                // A canvas smaller than the window (Fixed mode, 765x503) is scaled up to fit, centred.
+                                // Same pixels, just displayed larger; touches are mapped back through mZoom*.
+                                float k = Math.min(AWTCanvasView.AWT_CANVAS_WIDTH / (float) w, AWTCanvasView.AWT_CANVAS_HEIGHT / (float) hh);
+                                if (k < 1.02f) k = 1f;
+                                final int pw = Math.max(1, Math.round(w * sx * k)), ph = Math.max(1, Math.round(hh * sy * k));
+                                final float tx = k > 1f ? (mTextureView.getWidth() - pw) / 2f : x * sx;
+                                final float ty = k > 1f ? (mTextureView.getHeight() - ph) / 2f : y * sy;
+                                mZoomK = k; mZoomOx = tx; mZoomOy = ty; mZoomX = x; mZoomY = y; mZoomW = w; mZoomH = hh; mZoomS = sx;
+                                Logger.appendToLog("[gpu] game canvas " + w + "x" + hh + " at " + x + "," + y + " -> surface follows it (view " + pw + "x" + ph + ", zoom " + k + ")");
                                 sv.getHolder().setFixedSize(w, hh);
                                 // Absolute placement inside the parent (no dependence on layout timing): top-left anchored with margins.
                                 androidx.constraintlayout.widget.ConstraintLayout.LayoutParams lp =
