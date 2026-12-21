@@ -52,6 +52,14 @@ public final class TownsfolkDialogue {
      * (many quest characters), so clicking them gives a short friendly reply instead of
      * "Nothing interesting happens". NPCs with their own dialogue are matched first and never reach this.
      */
+    /** Same reply as the Talk-to fallback below; also used by NPCHandler for NPCs whose click matched no handler. */
+    public static void talkGeneric(com.rs.game.model.entity.player.Player player, int npcId) {
+        Conversation c = new Conversation(player);
+        c.addPlayer(HeadE.HAPPY_TALKING, "Hello.").addNPC(npcId, HeadE.CALM_TALK,
+                GENERIC[ThreadLocalRandom.current().nextInt(GENERIC.length)]);
+        player.startConversation(c);
+    }
+
     public static NPCClickHandler talkToAnyone = new NPCClickHandler(
             true, new Object[0], new String[] { "Talk-to" }, e -> {
         Conversation c = new Conversation(e.getPlayer());

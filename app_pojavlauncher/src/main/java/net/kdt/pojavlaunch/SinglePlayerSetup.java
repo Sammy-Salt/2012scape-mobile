@@ -153,6 +153,8 @@ final class SinglePlayerSetup {
         args.add("-Ddarkan.cache.path=" + cacheDir());
         args.add("-Ddarkan.save.path=" + saveDir());
         args.add("-Ddarkan.xpRate=1");
+        String character = OfflineCharacter.chosen();
+        if (character != null) args.add("-Ddarkan.character=" + character); // the launcher's character is played, whatever is typed
         args.add("-cp");
         args.add(compatJar + ":" + serverJar() + ":" + clientJar());
         args.add("rs.compat.SPMain"); // fixes mouse buttons, then starts com.rs.SinglePlayerLauncher

@@ -61,14 +61,89 @@ public class ScapeLauncher extends BaseActivity {
                 Toast.makeText(this, "This build does not include the offline game.", Toast.LENGTH_LONG).show();
                 return;
             }
-            Intent intent = new Intent(ScapeLauncher.this, JavaGUILauncherActivity.class);
-            intent.putExtra(JavaGUILauncherActivity.EXTRA_SINGLE_PLAYER, true);
-            startActivity(intent);
+            chooseCharacterThenPlay();
         });
         settings.setOnClickListener(view -> showBottomDialog());
         findViewById(R.id.savedLogin).setOnClickListener(view -> showSavedLoginDialog());
 
         findViewById(R.id.devExport).setOnClickListener(view -> exportLogs());
+    }
+
+    private void startOffline() {
+        Intent intent = new Intent(ScapeLauncher.this, JavaGUILauncherActivity.class);
+        intent.putExtra(JavaGUILauncherActivity.EXTRA_SINGLE_PLAYER, true);
+        startActivity(intent);
+    }
+
+    /** Play Offline: pick one of the saved characters or make a new one (no password, normal player rights). */
+    private void chooseCharacterThenPlay() {
+        final java.util.List<String> names = OfflineCharacter.existing();
+        if (names.isEmpty()) { newCharacterDialog(); return; }
+        final String current = OfflineCharacter.chosen();
+        final String[] items = new String[names.size() + 1];
+        int checked = -1;
+        for (int i = 0; i < names.size(); i++) {
+            items[i] = OfflineCharacter.display(names.get(i));
+            if (names.get(i).equals(current)) checked = i;
+        }
+        items[names.size()] = "+ New character...";
+        final int[] pick = {checked};
+        new AlertDialog.Builder(this)
+                .setTitle("Choose your character")
+                .setSingleChoiceItems(items, checked, (d, which) -> pick[0] = which)
+                .setPositiveButton("Play", (d, w) -> {
+                    if (pick[0] < 0) { Toast.makeText(this, "Pick a character first", Toast.LENGTH_SHORT).show(); chooseCharacterThenPlay(); return; }
+                    if (pick[0] == names.size()) { newCharacterDialog(); return; }
+                    try { OfflineCharacter.choose(names.get(pick[0])); } catch (Exception e) {
+                        Toast.makeText(this, "Could not save the choice: " + e, Toast.LENGTH_LONG).show();
+                    }
+                    startOffline();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void newCharacterDialog() {
+        final android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad / 2, pad, 0);
+        final android.widget.EditText name = new android.widget.EditText(this);
+        name.setHint("Character name");
+        name.setSingleLine(true);
+        name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(12)});
+        final android.widget.TextView preview = new android.widget.TextView(this);
+        preview.setPadding(0, pad / 2, 0, 0);
+        box.addView(name);
+        box.addView(preview);
+        name.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void afterTextChanged(android.text.Editable s) {
+                String u = OfflineCharacter.toUsername(s.toString());
+                preview.setText(u == null ? (s.length() == 0 ? "" : "Use 1-12 letters, numbers and spaces.")
+                        : "You will be known as: " + OfflineCharacter.display(u));
+            }
+        });
+        final AlertDialog dlg = new AlertDialog.Builder(this)
+                .setTitle("New character")
+                .setMessage("A normal player (no admin powers). There is no password.")
+                .setView(box)
+                .setPositiveButton("Create and play", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+        dlg.setOnShowListener(x -> dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String u = OfflineCharacter.toUsername(name.getText().toString());
+            if (u == null) { preview.setText("Use 1-12 letters, numbers and spaces."); return; }
+            try { OfflineCharacter.choose(u); } catch (Exception e) {
+                Toast.makeText(this, "Could not save: " + e, Toast.LENGTH_LONG).show();
+                return;
+            }
+            dlg.dismiss();
+            Toast.makeText(this, "On the game's login screen just press Log In (what you type there is ignored).", Toast.LENGTH_LONG).show();
+            startOffline();
+        }));
+        dlg.show();
     }
 
     private void showSavedLoginDialog() {
