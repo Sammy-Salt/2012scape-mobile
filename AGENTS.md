@@ -124,3 +124,6 @@
 - Setting "Skip the login screen" (`skipLogin`, default ON by the user's request) in the Play Offline category; `SinglePlayerSetup.addLaunchArgs(ctx, ...)` adds `-Ddarkan.autologin` only when a character is chosen and the setting is on.
 - Character picker has a "Delete..." button: pick a character, then "Are you sure you want to delete X?" Yes/No. `OfflineCharacter.delete` removes `accounts|players|highscores/<name>.json` under singlerp-saves and clears the chosen character if it was that one.
 - Dec 22 log 20261222-012807 (MEASURED): `-Ddarkan.autologin=admin` was passed but no `[autologin]` line was printed, so the hook never fired (not "too early"): the login screen is not GAME_STATE UNK_10. Fix (UNTESTED): accept UNK_5 or UNK_10, settle 1.5 s, and print `[autologin] state <GAME_STATE>/<loginStage>/<lobbyStage>` on every change so the next log shows the real state.
+
+### Dec 22: HUD buttons
+- TAB button removed. The SHIFT button (`btnShift`, same look) is now "LEFT CLICK": a tap sends a left click at the pointer (`sendMousePress(BUTTON1_DOWN_MASK)`). Shift can no longer be held from the HUD (`mShiftHeld` stays false). UNTESTED on device.

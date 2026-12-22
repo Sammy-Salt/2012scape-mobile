@@ -415,7 +415,6 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
         final View kb = findViewById(R.id.btnKeyboard);
         final View mouse = findViewById(R.id.btnMouse);
         final View shift = findViewById(R.id.btnShift);
-        final View tab = findViewById(R.id.btnTab);
         final View pri = findViewById(R.id.btnPri);
         final View sec = findViewById(R.id.btnSec);
         final TextView hide = findViewById(R.id.btnHud);
@@ -425,12 +424,8 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
 
         kb.setOnClickListener(v -> toggleKeyboard(v));
         mouse.setOnClickListener(v -> toggleVirtualMouse());
-        shift.setOnClickListener(v -> {
-            mShiftHeld = !mShiftHeld;
-            shift.setActivated(mShiftHeld);
-            AWTInputBridge.sendKey((char) 0, AWTInputEvent.VK_SHIFT, mShiftHeld ? 1 : 0);
-        });
-        tab.setOnClickListener(v -> AWTInputBridge.sendKey('\t', AWTInputEvent.VK_TAB));
+        // This button used to be SHIFT; it is now a plain left click at the pointer.
+        shift.setOnClickListener(v -> AWTInputBridge.sendMousePress(AWTInputEvent.BUTTON1_DOWN_MASK));
 
         // LEFT CLICK: press while held so it can also drag
         pri.setOnTouchListener((v, ev) -> {
