@@ -71,4 +71,16 @@ public final class OfflineCharacter {
     public static void choose(String username) throws java.io.IOException {
         Files.write(file().toPath(), username.getBytes(StandardCharsets.UTF_8));
     }
+
+    /** Removes a character's account, save and highscore entry. Returns true when something was deleted. */
+    public static boolean delete(String username) {
+        if (toUsername(username) == null) return false;
+        boolean any = false;
+        for (String dir : new String[]{"accounts", "players", "highscores"}) {
+            File f = new File(new File(SinglePlayerSetup.saveDir(), dir), username + ".json");
+            if (f.isFile() && f.delete()) any = true;
+        }
+        if (username.equals(chosen())) file().delete();
+        return any;
+    }
 }

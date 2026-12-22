@@ -147,7 +147,7 @@ final class SinglePlayerSetup {
     }
 
     /** Java arguments that start the bundled world server and client together. */
-    static void addLaunchArgs(List<String> args, String compatJar) {
+    static void addLaunchArgs(Context ctx, List<String> args, String compatJar) {
         args.add("-Ddarkan.singlePlayer=true");
         args.add("-Ddarkan.safemode=true"); // the client's software renderer
         args.add("-Ddarkan.cache.path=" + cacheDir());
@@ -155,6 +155,7 @@ final class SinglePlayerSetup {
         args.add("-Ddarkan.xpRate=1");
         String character = OfflineCharacter.chosen();
         if (character != null) args.add("-Ddarkan.character=" + character); // the launcher's character is played, whatever is typed
+        if (character != null && ScapeSettings.skipLogin(ctx)) args.add("-Ddarkan.autologin=" + character); // press Log In for them
         args.add("-cp");
         args.add(compatJar + ":" + serverJar() + ":" + clientJar());
         args.add("rs.compat.SPMain"); // fixes mouse buttons, then starts com.rs.SinglePlayerLauncher

@@ -61,6 +61,8 @@ python3 "$ROOT/scripts/patch-maxscreen.py" "$CLIENT_SOURCE/src/main/java/com/rs/
 python3 "$ROOT/scripts/patch-toolkittrace.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
 # Offline client: the world map no longer forces the software renderer (that froze the GPU view).
 python3 "$ROOT/scripts/patch-worldmap-gl.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
+# Offline client: optional auto-login (-Ddarkan.autologin) skips the login screen.
+python3 "$ROOT/scripts/patch-autologin.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
 (
     cd "$CLIENT_SOURCE"
     gradle --no-daemon clean shadowJar

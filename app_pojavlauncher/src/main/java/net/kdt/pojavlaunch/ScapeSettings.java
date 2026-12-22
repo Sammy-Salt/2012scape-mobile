@@ -52,6 +52,7 @@ public final class ScapeSettings {
         try { v = prefs(c).getInt("uiScale", 100); } catch (ClassCastException e) { v = intPref(c, "uiScale", 100); }
         return Math.max(100, Math.min(200, v));
     }
+    public static boolean skipLogin(Context c) { return prefs(c).getBoolean("skipLogin", true); }
     public static int botPercent(Context c) { return intPref(c, "botCount", 100); }
     public static float hudScale(Context c) { return intPref(c, "hudSize", 100) / 100f; }
     public static float hudAlpha(Context c) { return intPref(c, "hudOpacity", 100) / 100f; }

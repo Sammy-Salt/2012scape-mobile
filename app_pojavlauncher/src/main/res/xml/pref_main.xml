@@ -52,6 +52,11 @@
             android:entries="@array/scape_bots_entries"
             android:entryValues="@array/scape_bots_values"
             android:defaultValue="100" />
+        <SwitchPreferenceCompat
+            android:key="skipLogin"
+            android:title="Skip the login screen"
+            android:summary="Logs in as the character you picked automatically. Turn off to press Log In yourself."
+            android:defaultValue="true" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="On-screen buttons">

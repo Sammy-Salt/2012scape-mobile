@@ -654,7 +654,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
                 // Offline mode: the bundled world server (with bots) and its client in one JVM.
                 SinglePlayerSetup.ensureUnpacked(this, Logger::appendToLog);
                 ScapeSettings.applyBots(this, SinglePlayerSetup.worldDir());
-                SinglePlayerSetup.addLaunchArgs(javaArgList, audioJar.getAbsolutePath());
+                SinglePlayerSetup.addLaunchArgs(this, javaArgList, audioJar.getAbsolutePath());
                 gamedir = SinglePlayerSetup.worldDir(); // the server reads data/ and plugins/ from here
                 Logger.appendToLog("Info: Java arguments: " + Arrays.toString(javaArgList.toArray(new String[0])));
                 return JREUtils.launchJavaVM(this, runtime, gamedir, javaArgList, LauncherPreferences.PREF_CUSTOM_JAVA_ARGS);

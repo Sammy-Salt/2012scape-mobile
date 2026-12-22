@@ -99,7 +99,30 @@ public class ScapeLauncher extends BaseActivity {
                     }
                     startOffline();
                 })
+                .setNeutralButton("Delete...", (d, w) -> {
+                    if (pick[0] < 0 || pick[0] >= names.size()) {
+                        Toast.makeText(this, "Pick the character to delete first", Toast.LENGTH_SHORT).show();
+                        chooseCharacterThenPlay();
+                        return;
+                    }
+                    confirmDelete(names.get(pick[0]));
+                })
                 .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void confirmDelete(final String username) {
+        new AlertDialog.Builder(this)
+                .setTitle("Delete character")
+                .setMessage("Are you sure you want to delete " + OfflineCharacter.display(username)
+                        + "? All of its progress is removed and this cannot be undone.")
+                .setPositiveButton("Yes", (d, w) -> {
+                    boolean ok = OfflineCharacter.delete(username);
+                    Toast.makeText(this, ok ? OfflineCharacter.display(username) + " was deleted" : "Nothing to delete",
+                            Toast.LENGTH_SHORT).show();
+                    chooseCharacterThenPlay();
+                })
+                .setNegativeButton("No", (d, w) -> chooseCharacterThenPlay())
                 .show();
     }
 
@@ -140,7 +163,7 @@ public class ScapeLauncher extends BaseActivity {
                 return;
             }
             dlg.dismiss();
-            Toast.makeText(this, "On the game's login screen just press Log In (what you type there is ignored).", Toast.LENGTH_LONG).show();
+            if (!ScapeSettings.skipLogin(this)) Toast.makeText(this, "On the game's login screen just press Log In (what you type there is ignored).", Toast.LENGTH_LONG).show();
             startOffline();
         }));
         dlg.show();
