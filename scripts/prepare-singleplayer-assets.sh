@@ -59,6 +59,8 @@ python3 "$ROOT/scripts/patch-shaderfallback.py" "$CLIENT_SOURCE/src/main/java/co
 python3 "$ROOT/scripts/patch-maxscreen.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
 # Diagnostic: log what triggers a renderer rebuild (world map freeze investigation).
 python3 "$ROOT/scripts/patch-toolkittrace.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
+# Offline client: the world map no longer forces the software renderer (that froze the GPU view).
+python3 "$ROOT/scripts/patch-worldmap-gl.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
 (
     cd "$CLIENT_SOURCE"
     gradle --no-daemon clean shadowJar
