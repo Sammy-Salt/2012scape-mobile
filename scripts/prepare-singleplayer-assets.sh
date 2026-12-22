@@ -57,6 +57,8 @@ python3 "$ROOT/scripts/patch-hidebar.py" "$CLIENT_SOURCE/src/main/java/com/rs/ja
 python3 "$ROOT/scripts/patch-shaderfallback.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
 # Offline client: Min/Low/Mid graphics presets no longer shrink the Resizable game area.
 python3 "$ROOT/scripts/patch-maxscreen.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
+# Diagnostic: log what triggers a renderer rebuild (world map freeze investigation).
+python3 "$ROOT/scripts/patch-toolkittrace.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
 (
     cd "$CLIENT_SOURCE"
     gradle --no-daemon clean shadowJar
