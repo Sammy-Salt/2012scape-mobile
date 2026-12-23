@@ -135,3 +135,7 @@
 
 ### Dec 23: Major Nigel Corothers cutscene crash (UNTESTED on device)
 - Log 20261223-155156 (MEASURED): `Jagex Error: ArrayIndexOutOfBoundsException Index -1 out of bounds for length 1024` at `Class250.method4298:197` (hint arrow on an NPC), then `Engine.method4680` -> `Loader.showError` -> invisible JOptionPane, game thread parked = the "freeze". In a cutscene (`client.anInt7341 == 4`) the loop runs over `CUTSCENE_ENTITIES`, so `i_10 - i_7` into `NPC_UPDATE_INDICES` can be negative. `scripts/patch-hintarrow.py` bounds-checks it. This replaces my earlier note that the cause was unknown. Any other crash still ends in the invisible dialog (the game is dead after `error_game_*`).
+
+### Dec 23: holding LEFT CLICK while moving the pointer (UNTESTED on device)
+- Log 20261223-173647 (MEASURED): button press `501` at one spot, no `506` drag events, then release `502` at the same spot: while a button was held the second finger never reached the mouse pad. Cause (reasoned from Android's touch-target rules, not measured): the HUD buttons lived in a full-screen `FrameLayout`; once a held button made that wrapper the touch target, a second finger anywhere on screen was handed to the wrapper (which ignores it) instead of the pad/game view. The wrapper is removed; the two button groups are now direct ConstraintLayout children so only their own area is claimed.
+- Touch-screen mode: a finger drag turns into a camera drag (middle button) after 14 px. With a LEFT CLICK button held (`mLeftHeld`) it now only moves the pointer, so scroll bars can be dragged.

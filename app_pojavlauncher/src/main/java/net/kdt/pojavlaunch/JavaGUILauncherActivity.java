@@ -67,6 +67,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
     private boolean rcState = false;
     private boolean mSkipDetectMod;
     private static boolean mIsVirtualMouseEnabled;
+    private volatile boolean mLeftHeld; // a LEFT CLICK button is held: finger drags move the pointer, not the camera
 
     /** Button size, opacity and side, exactly as chosen in Settings (defaults leave everything as designed). */
     private void applyHudSettings(final View column, final View clicks) {
@@ -220,7 +221,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
                     sendTouchMousePosition(event, false);
                     // One finger dragging on the game rotates the camera, like holding the
                     // middle mouse button and moving the mouse.
-                    if (!mTouchCameraDown && event.getPointerCount() == 1
+                    if (!mTouchCameraDown && !mLeftHeld && event.getPointerCount() == 1
                             && Math.hypot(x - dragStartX, y - dragStartY) > 14) {
                         mTouchCameraDown = true;
                         AWTInputBridge.sendMousePress(MIDDLE_BUTTON, true);
@@ -431,11 +432,13 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
             switch (ev.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     v.setPressed(true);
+                    mLeftHeld = true;
                     AWTInputBridge.sendMousePress(AWTInputEvent.BUTTON1_DOWN_MASK, true);
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
                     v.setPressed(false);
+                    mLeftHeld = false;
                     AWTInputBridge.sendMousePress(AWTInputEvent.BUTTON1_DOWN_MASK, false);
                     return true;
             }
