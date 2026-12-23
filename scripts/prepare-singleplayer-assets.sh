@@ -65,6 +65,8 @@ python3 "$ROOT/scripts/patch-worldmap-gl.py" "$CLIENT_SOURCE/src/main/java/com/r
 python3 "$ROOT/scripts/patch-autologin.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
 # Offline client: web links no longer pop an invisible dialog that freezes the game.
 python3 "$ROOT/scripts/patch-nobrowser.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
+# Offline client: hint arrow lookup in cutscenes is bounds-checked (Major Nigel cutscene crash).
+python3 "$ROOT/scripts/patch-hintarrow.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
 (
     cd "$CLIENT_SOURCE"
     gradle --no-daemon clean shadowJar
