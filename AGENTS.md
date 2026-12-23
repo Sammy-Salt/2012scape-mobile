@@ -127,3 +127,8 @@
 
 ### Dec 22: HUD buttons
 - TAB button removed. The SHIFT button (`btnShift`, same look) is now "LEFT CLICK": a tap sends a left click at the pointer (`sendMousePress(BUTTON1_DOWN_MASK)`). Shift can no longer be held from the HUD (`mShiftHeld` stays false). UNTESTED on device.
+
+### Dec 23: "More info" freeze + left Left Click button (UNTESTED on device)
+- Log 20261223-022922 (MEASURED): clicking "More info" in the skill guide made the game thread block in `JOptionPane.showMessageDialog` <- `Loader.showError` <- `Class186.method3082` <- `PingRequester.method8736` (open a URL) <- CS2. The Swing dialog is invisible on the phone. `scripts/patch-nobrowser.py` replaces both `showError` calls in `Class186` with a `[web]` log line.
+- The left-side HUD LEFT CLICK button used an instant click (could not drag scroll bars); it now uses the same hold-while-pressed touch listener as the round LEFT CLICK button.
+- Cutscene hang (logs 20261223-094022, 20261222-135843 etc.): the game thread keeps running at 35-49 fps, clicks arrive, no exception and no dialog in the log. Cause NOT found; not the JOptionPane problem. Auto-login itself works (`[autologin] logging in as ...`).

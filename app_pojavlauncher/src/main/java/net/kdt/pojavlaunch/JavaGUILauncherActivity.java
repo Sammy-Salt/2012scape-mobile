@@ -424,11 +424,10 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
 
         kb.setOnClickListener(v -> toggleKeyboard(v));
         mouse.setOnClickListener(v -> toggleVirtualMouse());
-        // This button used to be SHIFT; it is now a plain left click at the pointer.
-        shift.setOnClickListener(v -> AWTInputBridge.sendMousePress(AWTInputEvent.BUTTON1_DOWN_MASK));
+        // This button used to be SHIFT; it is now LEFT CLICK (hold listener set below, same as the round one).
 
         // LEFT CLICK: press while held so it can also drag
-        pri.setOnTouchListener((v, ev) -> {
+        final View.OnTouchListener holdLeft = (v, ev) -> {
             switch (ev.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     v.setPressed(true);
@@ -441,7 +440,9 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
                     return true;
             }
             return true;
-        });
+        };
+        pri.setOnTouchListener(holdLeft);
+        shift.setOnTouchListener(holdLeft); // the HUD button on the left holds too, so it can drag scroll bars
         // RIGHT CLICK: at the pointer in mouse mode; otherwise arms the next tap
         sec.setOnClickListener(v -> {
             if (mIsVirtualMouseEnabled) {

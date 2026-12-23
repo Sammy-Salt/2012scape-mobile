@@ -63,6 +63,8 @@ python3 "$ROOT/scripts/patch-toolkittrace.py" "$CLIENT_SOURCE/src/main/java/com/
 python3 "$ROOT/scripts/patch-worldmap-gl.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
 # Offline client: optional auto-login (-Ddarkan.autologin) skips the login screen.
 python3 "$ROOT/scripts/patch-autologin.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
+# Offline client: web links no longer pop an invisible dialog that freezes the game.
+python3 "$ROOT/scripts/patch-nobrowser.py" "$CLIENT_SOURCE/src/main/java/com/rs/jagex"
 (
     cd "$CLIENT_SOURCE"
     gradle --no-daemon clean shadowJar
