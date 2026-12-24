@@ -147,3 +147,4 @@
 
 ### Dec 23: developer commands (UNTESTED)
 - Offline characters are normal players, so the server's staff commands (`::god`, `::tele x y z`, `::item id amount`, `::setlevel skill level`, `::master`, `::completequest name`, `::resetquest name`, `::setvarbit` ...) were unreachable. New setting "Developer commands" (`devCommands`, default OFF) passes `-Ddarkan.admin=true`; `LocalAccountStore` then gives every character Rights.OWNER (rights are recomputed at each login).
+- Dec 23 log 20261223-231239 (MEASURED): `-Ddarkan.admin=true` was passed and the dev console opened, but `::sn 835` / `::master` typed IN THE CONSOLE did nothing: `ChatHandler` strips "::" for chat commands, `ClientCheatHandler` (console) did not, so the command name was "::sn". Console commands are typed without colons (`sn 835`). Patched `ClientCheatHandler` (scripts/server-patch) to strip leading ":"/";" so both work. UNTESTED.
