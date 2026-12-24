@@ -138,9 +138,6 @@ shutil.move(tmp, jar)
 print("patched", ", ".join(sorted(new)))
 PY
 
-# Extra NPC spawns the stock data lacks (Irena for Tourist Trap).
-cp -r "$ROOT/scripts/assets/world-data/." "$BUNDLE/world/data/"
-
 echo "==> Packing the server's data and plugins"
 (cd "$BUNDLE/world" && python3 - "$OUT/world-files.zip" <<'PY'
 import os, sys, zipfile

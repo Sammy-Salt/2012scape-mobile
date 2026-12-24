@@ -94,6 +94,7 @@ public class TouristTrap extends QuestOutline {
 		// The real quest lets you pick two skills; until that choice exists, Smithing and Fletching.
 		player.getSkills().addXpQuest(Constants.SMITHING, 4650);
 		player.getSkills().addXpQuest(Constants.FLETCHING, 4650);
+		player.getVars().setVarBit(2807, 1); // the stock Irena spawn now shows her at home (npc 4988)
 		sendQuestCompleteInterface(player, 1540);
 	}
 }

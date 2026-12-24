@@ -13,7 +13,7 @@ import static com.rs.game.content.quests.touristtrap.TouristTrap.*;
 
 @PluginEventHandler
 public class IrenaTouristTrapD extends Conversation {
-	private static final int IRENA = 835;
+	private static final int IRENA = 835; // 4986/4987 are the stock spawns that turn into 835 / 4988 by varbit 2807
 
 	public IrenaTouristTrapD(Player player) {
 		super(player);
@@ -60,7 +60,7 @@ public class IrenaTouristTrapD extends Conversation {
 		create();
 	}
 
-	public static NPCClickHandler handleIrena = new NPCClickHandler(new Object[] { IRENA }, e -> {
+	public static NPCClickHandler handleIrena = new NPCClickHandler(new Object[] { IRENA, 4986, 4987, 4988 }, e -> {
 		if (e.isAtNPC() && e.getOption().equalsIgnoreCase("talk-to"))
 			e.getPlayer().startConversation(new IrenaTouristTrapD(e.getPlayer()));
 	});

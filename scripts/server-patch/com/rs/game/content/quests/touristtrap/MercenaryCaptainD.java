@@ -39,12 +39,25 @@ public class MercenaryCaptainD extends Conversation {
 					option("You must be a very important man to guard such a place.", new Dialogue()
 							.addNPC(CAPTAIN, HeadE.CALM_TALK, "I am. The camp is run to my orders. Perhaps you could do a small favour for me.")
 							.addNPC(CAPTAIN, HeadE.CALM_TALK, "A rebel named Al Zaba Bhasim is making trouble. Go and kill him for me.")
-							.addPlayer(HeadE.CALM_TALK, "I would rather not.")
-							.addNPC(CAPTAIN, HeadE.ANGRY, "Then you are no use to me. Get out of here.")
-							.addPlayer(HeadE.ANGRY, "Why not do your own dirty work? Or are you afraid to?")
-							.addNPC(CAPTAIN, HeadE.ANGRY, "Afraid? I will teach you some respect!")
-							.addNext(() -> provoke(player, npc))
-					);
+							.addOptions("What would you like to say?", new Options() {
+								@Override
+								public void create() {
+									option("Yes, I will take care of him.", new Dialogue()
+											.addNPC(CAPTAIN, HeadE.CALM_TALK, "Splendid. Come back when it is done."));
+									option("I do not kill for strangers.", new Dialogue()
+											.addNPC(CAPTAIN, HeadE.ANGRY, "Then you are no use to me. Get out of here.")
+											.addOptions("What would you like to say?", new Options() {
+												@Override
+												public void create() {
+													option("Why not do your own dirty work? Are you afraid?", new Dialogue()
+															.addNPC(CAPTAIN, HeadE.ANGRY, "Afraid? I will teach you some respect!")
+															.addNext(() -> provoke(player, npc)));
+													option("Fine. I am leaving.", new Dialogue()
+															.addNPC(CAPTAIN, HeadE.CALM_TALK, "Good."));
+												}
+											}));
+								}
+							}));
 					option("I will just go, then.", new Dialogue()
 							.addNPC(CAPTAIN, HeadE.CALM_TALK, "Good.")
 					);
