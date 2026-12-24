@@ -10,7 +10,8 @@ import com.rs.lib.util.Utils;
  *  - the launcher can pick the character: with -Ddarkan.character=<name> every login uses that character, whatever was
  *    typed on the login screen (so a character made in the launcher is the one that is played);
  *  - nobody gets staff rights by typing a name: only the reserved name "root" is OWNER (the worldConfig owner name is no
- *    longer special), everyone else is a normal player.
+ *    longer special), everyone else is a normal player, unless the launcher turned on -Ddarkan.admin (developer
+ *    commands such as ::god and ::tele).
  * No password is kept or checked, as before.
  */
 public final class LocalAccountStore {
@@ -28,7 +29,7 @@ public final class LocalAccountStore {
 
     private static Account make(String username) {
         Account a = new Account(username);
-        a.setRights("root".equals(username) ? Rights.OWNER : Rights.PLAYER);
+        a.setRights("root".equals(username) || Boolean.getBoolean("darkan.admin") ? Rights.OWNER : Rights.PLAYER);
         return a;
     }
 

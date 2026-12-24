@@ -155,6 +155,7 @@ final class SinglePlayerSetup {
         args.add("-Ddarkan.xpRate=1");
         String character = OfflineCharacter.chosen();
         if (character != null) args.add("-Ddarkan.character=" + character); // the launcher's character is played, whatever is typed
+        if (ScapeSettings.devCommands(ctx)) args.add("-Ddarkan.admin=true"); // staff rights for ::commands
         if (character != null && ScapeSettings.skipLogin(ctx)) args.add("-Ddarkan.autologin=" + character); // press Log In for them
         args.add("-cp");
         args.add(compatJar + ":" + serverJar() + ":" + clientJar());

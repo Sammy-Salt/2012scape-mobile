@@ -57,6 +57,11 @@
             android:title="Skip the login screen"
             android:summary="Logs in as the character you picked automatically. Turn off to press Log In yourself."
             android:defaultValue="true" />
+        <SwitchPreferenceCompat
+            android:key="devCommands"
+            android:title="Developer commands"
+            android:summary="Lets your character use ::commands (::god, ::tele, ::item, ::setlevel...) for testing. Off by default."
+            android:defaultValue="false" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="On-screen buttons">
