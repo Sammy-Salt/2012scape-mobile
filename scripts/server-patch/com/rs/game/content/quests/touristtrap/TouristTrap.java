@@ -65,22 +65,39 @@ public class TouristTrap extends QuestOutline {
 				lines.add("inner mine gates take me for a worker.");
 			}
 			case DISGUISE -> {
-				lines.add("I am inside the camp. If I swap clothes with a slave I");
-				lines.add("could pass for one of the workers.");
+				lines.add("I am inside the mine dressed as a slave. The guard at the inner");
+				lines.add("gate will not let me past without a Tenti pineapple.");
 			}
 			case PINEAPPLE -> {
-				lines.add("I need a Tenti pineapple from the guard to bargain with the");
-				lines.add("Bedabin nomads to the west.");
+				lines.add("The Bedabin nomads west of the camp grow Tenti pineapples.");
+				lines.add("I should speak to Al Shabim in the big tent.");
 			}
-			case PLANS -> lines.add("Al Shabim wants the technical plans held by Captain Siad.");
+			case PLANS -> {
+				lines.add("Al Shabim wants the technical plans from Captain Siad's chest");
+				lines.add("in the upstairs room of the camp's northern building. The");
+				lines.add("captain loves talking about ships. Perhaps a book would");
+				lines.add("distract him. I have the Bedabin key for the anvil tent.");
+			}
 			case DART -> {
-				lines.add("I must use the Bedabin's anvil to make a prototype dart for");
-				lines.add("Al Shabim.");
+				lines.add("Al Shabim has the plans. I must forge a dart tip from a bronze");
+				lines.add("bar on the experimental anvil, add a feather, and bring him");
+				lines.add("the prototype dart.");
 			}
-			case MINE -> lines.add("Dressed as a slave, I must enter the mine and look for Ana.");
-			case BARREL -> lines.add("I found Ana. She needs to be smuggled out in a barrel.");
-			case ESCAPE -> lines.add("Ana is hidden. I must get the barrel out of the mine.");
-			case RETURN_TO_IRENA -> lines.add("Ana is free. I should return her to Irena.");
+			case MINE -> {
+				lines.add("I have a Tenti pineapple. Dressed as a slave I can enter the");
+				lines.add("mine, take an empty barrel and ride the cart to the slaves.");
+				lines.add("Ana is in the north-east corner.");
+			}
+			case BARREL -> {
+				lines.add("Ana is hidden in the barrel. I must ride the cart back and");
+				lines.add("lash the barrel to the winch bucket.");
+			}
+			case ESCAPE -> {
+				lines.add("The barrel is on the winch. Up in the camp I need to operate");
+				lines.add("the winch, open the barrel beside it, and take Ana out of");
+				lines.add("the camp on the cart.");
+			}
+			case RETURN_TO_IRENA -> lines.add("Ana is free. I should take her to Irena at Shantay Pass.");
 			case QUEST_COMPLETE -> {
 				lines.add("");
 				lines.add("");
@@ -96,6 +113,7 @@ public class TouristTrap extends QuestOutline {
 		// The real quest lets you pick two skills; until that choice exists, Smithing and Fletching.
 		player.getSkills().addXpQuest(Constants.SMITHING, 4650);
 		player.getSkills().addXpQuest(Constants.FLETCHING, 4650);
+		player.getInventory().addItem(1843, 1); // wrought iron key
 		player.getVars().setVarBit(2807, 1); // the stock Irena spawn now shows her at home (npc 4988)
 		sendQuestCompleteInterface(player, 1540);
 	}

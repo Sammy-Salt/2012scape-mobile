@@ -135,15 +135,4 @@ public class TouristTrapCamp extends Conversation {
 		player.getInventory().addItem(CELL_DOOR_KEY, 1);
 		player.sendMessage("You search the table and find a cell door key.");
 	});
-
-	public static ObjectClickHandler handleMineGates = new ObjectClickHandler(new Object[] { 2675, 2676 }, e -> {
-		Player player = e.getPlayer();
-		if (stageOf(player) >= MERCENARIES && wearingSlaveOutfit(player)) {
-			if (stageOf(player) == MERCENARIES)
-				player.getQuestManager().setStage(Quest.TOURIST_TRAP, DISGUISE);
-			Doors.handleDoubleDoor(player, e.getObj());
-			return;
-		}
-		player.sendMessage("The guards will not let you through. You would need to look like one of the slaves.");
-	});
 }
