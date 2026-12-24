@@ -59,8 +59,10 @@ public class TouristTrap extends QuestOutline {
 				lines.add("I should follow the footprints south.");
 			}
 			case MERCENARIES -> {
-				lines.add("The footprints end at the mining camp gate, guarded by a");
-				lines.add("Mercenary Captain. I need a way past him.");
+				lines.add("I beat the Mercenary Captain and took his key. Inside the camp");
+				lines.add("I should search the table in the guard house for a cell door key,");
+				lines.add("then free a slave and swap clothes with him so the guards at the");
+				lines.add("inner mine gates take me for a worker.");
 			}
 			case DISGUISE -> {
 				lines.add("I am inside the camp. If I swap clothes with a slave I");
