@@ -165,3 +165,6 @@
 - The mine is region 13203 (y ~9400-9450). Movement is by teleport between measured open tiles: surface gates 2675/2676 -> (3279,9424); guard gates 2690/2691 -> (3300,9420); mine carts 2684 -> (3318,9432)/(3303,9419); Ana gates 2687/2688 -> (3322,9450). Mine cave 2698/2699 is the way out. Ana (NPC 822) is spawned lazily when a player rides the cart.
 - Chest 2677 (3292,3033,1) needs Siad distracted: bookcase 2678 gives Sailing book 9904, talking to Siad with it sets temp attr `tt_siad_distracted`.
 - Moved the surface mine gate handler out of TouristTrapCamp into TouristTrapMine. Dialogue is original wording. Untested in game; likely tuning needed for tile positions. Dev test items: `item 1835 1` desert robe, `item 2349 1` bronze bar, `item 314 1` feather. Smithing darts afterwards and the two-skill XP choice are not implemented.
+
+## Dec 24 - CI Java distribution
+- Eclipse Adoptium's API went offline (security incident) and broke `setup-java` with `temurin`; the workflow now uses `zulu` (same JDK versions). Switch back to temurin only if there is a reason.
